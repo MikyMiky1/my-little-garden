@@ -135,7 +135,7 @@ export class CardBuilder {
       startPos: new Float32Array(n * 3),
       startQuat: new Float32Array(n * 4),
       scale: new Float32Array(n),
-      color: new Float32Array(n * 3),
+      color: new Float32Array(n * 4),
       start: new Float32Array(n),
       span: new Float32Array(n),
       seed: new Float32Array(n),
@@ -153,7 +153,8 @@ export class CardBuilder {
       data.startPos[i3] = c.sp[0]; data.startPos[i3 + 1] = c.sp[1]; data.startPos[i3 + 2] = c.sp[2];
       data.startQuat[i4] = c.sq[0]; data.startQuat[i4 + 1] = c.sq[1]; data.startQuat[i4 + 2] = c.sq[2]; data.startQuat[i4 + 3] = c.sq[3];
       data.scale[i] = c.s;
-      data.color[i3] = c.c.r; data.color[i3 + 1] = c.c.g; data.color[i3 + 2] = c.c.b;
+      data.color[i4] = c.c.r; data.color[i4 + 1] = c.c.g; data.color[i4 + 2] = c.c.b;
+      data.color[i4 + 3] = c.shade ?? 1;
       data.start[i] = c.start;
       data.span[i] = c.span;
       data.seed[i] = c.seed;
@@ -173,7 +174,7 @@ const vertexShader = /* glsl */ `
   attribute vec3 aStartPos;
   attribute vec4 aStartQuat;
   attribute float aScale;
-  attribute vec3 aColor;
+  attribute vec4 aColor;
   attribute float aStart;
   attribute float aSpan;
   attribute float aSeed;
@@ -187,6 +188,8 @@ const vertexShader = /* glsl */ `
   uniform float uTime;
   uniform float uCardAspect;
   uniform vec3 uLight;
+  uniform float uRim;
+  uniform float uKeyLow;
   uniform float uFogNear;
   uniform float uFogFar;
 
@@ -233,14 +236,25 @@ const vertexShader = /* glsl */ `
     vec3 world = qrot(q, local) + p;
 
     vec3 n = normalize(mat3(modelMatrix) * qrot(q, vec3(0.0, 0.0, 1.0)));
-    float shade = 0.34 + 0.66 * clamp(dot(n, normalize(uLight)) * 0.5 + 0.5, 0.0, 1.0);
-    float shimmer = 1.0 + 0.07 * sin(uTime * 1.7 + aSeed * 6.2831);
+    vec3 toEye = normalize(cameraPosition - world);
+
+    // key light with a hard-ish falloff, plus a soft fill from the opposite side,
+    // so a petal turned away from the light still reads as a surface, not a hole
+    float key = clamp(dot(n, normalize(uLight)) * 0.5 + 0.5, 0.0, 1.0);
+    float shade = uKeyLow + (1.0 - uKeyLow) * pow(key, 1.35);
+    shade *= 0.86 + 0.14 * clamp(dot(n, vec3(0.0, -1.0, 0.0)) * 0.5 + 0.5, 0.0, 1.0);
+
+    // a thin bright line where a surface turns edge-on to the camera
+    float rim = pow(1.0 - abs(dot(n, toEye)), 2.6);
+    shade += rim * uRim * smoothstep(0.15, 0.75, appear);
+
+    float shimmer = 1.0 + 0.06 * sin(uTime * 1.7 + aSeed * 6.2831);
 
     // cheap occlusion: cards low in the cup sit in their own shadow
-    float ao = 0.45 + 0.55 * smoothstep(-0.10, 0.40, p.y);
+    float ao = 0.42 + 0.58 * smoothstep(-0.10, 0.40, p.y);
 
     vUv = aUv + uv * aUvScale;
-    vColor = aColor * shade * shimmer * ao * (0.35 + 0.65 * appear);
+    vColor = aColor.rgb * aColor.a * shade * shimmer * ao * (0.35 + 0.65 * appear);
 
     vec4 mv = modelViewMatrix * vec4(world, 1.0);
     vFog = smoothstep(uFogNear, uFogFar, -mv.z);
@@ -259,7 +273,7 @@ const fragmentShader = /* glsl */ `
   void main() {
     float a = texture2D(uMap, vUv).a;
     // alphaTest instead of blending: no sorting, no overdraw cost, crisp glyphs
-    if (a < 0.36) discard;
+    if (a < 0.20) discard;
     vec3 col = vColor;
     col = mix(col, uFogColor, vFog * 0.92);
     gl_FragColor = vec4(col, 1.0);
@@ -281,7 +295,7 @@ export function createField(data, atlas, options = {}) {
   geo.setAttribute('aStartPos', inst(data.startPos, 3));
   geo.setAttribute('aStartQuat', inst(data.startQuat, 4));
   geo.setAttribute('aScale', inst(data.scale, 1));
-  geo.setAttribute('aColor', inst(data.color, 3));
+  geo.setAttribute('aColor', inst(data.color, 4));
   geo.setAttribute('aStart', inst(data.start, 1));
   geo.setAttribute('aSpan', inst(data.span, 1));
   geo.setAttribute('aSeed', inst(data.seed, 1));
@@ -308,7 +322,9 @@ export function createField(data, atlas, options = {}) {
       uAssemble: { value: 0 },
       uTime: { value: 0 },
       uCardAspect: { value: CELL_W / CELL_H },
-      uLight: { value: new THREE.Vector3(0.35, 0.72, 0.6).normalize() },
+      uLight: { value: options.light ?? new THREE.Vector3(0.35, 0.72, 0.6).normalize() },
+      uRim: { value: options.rim ?? 0.22 },
+      uKeyLow: { value: options.keyLow ?? 0.34 },
       uFogColor: { value: new THREE.Color('#05030a') },
       uFogNear: { value: options.fogNear ?? 1.3 },
       uFogFar: { value: options.fogFar ?? 4.2 },
@@ -324,4 +340,4 @@ export function createField(data, atlas, options = {}) {
   const mesh = new THREE.Mesh(geo, material);
   mesh.frustumCulled = false;
   return mesh;
-    }
+}
