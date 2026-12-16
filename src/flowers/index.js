@@ -6,6 +6,7 @@
  */
 export const FLOWERS = {
   rose: { name: 'Rose', load: () => import('./rose.js') },
+  spiderlily: { name: 'Spider Lily', load: () => import('./spiderlily.js') },
   // dahlia: { name: 'Dahlia', load: () => import('./dahlia.js') },
 };
 
