@@ -76,7 +76,10 @@ export function buildAtlas(phrases, anisotropy = 8) {
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.magFilter = THREE.LinearFilter;
   texture.generateMipmaps = true;
-  texture.anisotropy = anisotropy;
+  // kept low: at grazing angles a high anisotropy makes the sampler pick a coarser
+  // mip, the thin strokes average below the discard threshold and whole petals
+  // dissolve into dust on a real GPU (a software renderer hides this)
+  texture.anisotropy = Math.min(2, anisotropy || 1);
   texture.needsUpdate = true;
 
   const cells = phrases.map((_, i) => ({
@@ -86,7 +89,7 @@ export function buildAtlas(phrases, anisotropy = 8) {
     sv: CELL_H / canvas.height,
   }));
 
-  return { texture, cells, canvas };
+  return { texture, cells, canvas, phrases };
 }
 
 const _m = new THREE.Matrix4();
@@ -111,6 +114,227 @@ export const vec = (x, y, z) => new THREE.Vector3(x, y, z);
  * Collects cards, then packs them into the flat arrays the GPU wants.
  * A flower only ever calls add().
  */
+
+// ---------------------------------------------------------------------------
+// Detail layer.
+// One atlas cell is 384px for a whole sentence: right for the tens of thousands
+// of cards that make the shape, far too coarse when a single card fills the
+// screen. When the camera comes close, the nearest cards are swapped for
+// individually rendered high resolution textures. Bounded by a fixed slot pool
+// and an LRU cache, so the cost stays flat whatever the zoom.
+const DETAIL_SLOTS = (typeof window !== 'undefined' && window.innerWidth < 700) ? 44 : 110;
+const DETAIL_CELL = 0.11;    // spatial bucket, world units
+const DETAIL_NEAR = 3.0;     // camera distance at which detail switches on
+const DETAIL_MIN_PX = 20;    // a card shorter than this on screen keeps the atlas
+
+/** One phrase, drawn big enough to read when the card fills the viewport. */
+function detailTexture(phrase) {
+  const c = document.createElement('canvas');
+  c.width = 768;
+  c.height = 192;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, c.width, c.height);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffffff';
+  ctx.direction = RTL.test(phrase.text) ? 'rtl' : 'ltr';
+
+  const room = c.width - 28;
+  let size = 108;
+  let width = 0;
+  for (; size > 16; size -= 2) {
+    ctx.font = `600 ${size}px ${FONT}`;
+    width = ctx.measureText(phrase.text).width;
+    if (width <= room) break;
+  }
+  ctx.font = `600 ${size}px ${FONT}`;
+  const squeeze = Math.min(1, room / Math.max(width, 1));
+
+  ctx.save();
+  ctx.translate(c.width / 2, c.height / 2);
+  if (squeeze < 1) ctx.scale(squeeze, 1);
+  ctx.fillText(phrase.text, 0, 2);
+  ctx.restore();
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.minFilter = THREE.LinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = false;
+  t.needsUpdate = true;
+  return t;
+}
+
+function attachDetail(mesh, geo, data, atlas) {
+  const phrases = atlas.phrases || [];
+  const n = data.count;
+  const aspect = CELL_W / CELL_H;
+
+  // spatial buckets over the settled card positions, built once
+  const grid = new Map();
+  const bucket = (v) => Math.floor(v / DETAIL_CELL);
+  for (let i = 0; i < n; i++) {
+    const key = `${bucket(data.pos[i * 3])},${bucket(data.pos[i * 3 + 1])},${bucket(data.pos[i * 3 + 2])}`;
+    let list = grid.get(key);
+    if (!list) { list = []; grid.set(key, list); }
+    list.push(i);
+  }
+
+  const blankCanvas = document.createElement('canvas');
+  blankCanvas.width = 1;
+  blankCanvas.height = 1;
+  const blank = new THREE.CanvasTexture(blankCanvas);
+
+  const group = new THREE.Group();
+  group.frustumCulled = false;
+  const slots = [];
+  for (let s = 0; s < DETAIL_SLOTS; s++) {
+    const material = new THREE.MeshBasicMaterial({
+      map: blank,
+      color: 0xffffff,
+      side: THREE.DoubleSide,
+      alphaTest: 0.35,
+      transparent: false,
+      depthWrite: true,
+      depthTest: true,
+      fog: false,
+    });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
+    quad.visible = false;
+    quad.frustumCulled = false;
+    group.add(quad);
+    slots.push(quad);
+  }
+  mesh.add(group);
+
+  const scaleAttr = geo.getAttribute('aScale');
+  const hidden = new Set();
+  const cache = new Map();
+  const cacheMax = DETAIL_SLOTS * 2;
+  const camLocal = new THREE.Vector3();
+  const near = [];
+  let lastRun = 0;
+  let cleared = true;
+
+  function textureFor(index) {
+    const key = index % Math.max(1, phrases.length);
+    let tex = cache.get(key);
+    if (tex) { cache.delete(key); cache.set(key, tex); return tex; }
+    const phrase = phrases[key];
+    if (!phrase) return null;
+    tex = detailTexture(phrase);
+    cache.set(key, tex);
+    if (cache.size > cacheMax) {
+      const oldest = cache.keys().next().value;
+      cache.get(oldest).dispose();
+      cache.delete(oldest);
+    }
+    return tex;
+  }
+
+  function release() {
+    for (const s of slots) s.visible = false;
+    if (hidden.size) {
+      for (const i of hidden) scaleAttr.array[i] = data.scale[i];
+      hidden.clear();
+      scaleAttr.needsUpdate = true;
+    }
+    cleared = true;
+  }
+
+  mesh.onBeforeRender = (renderer, scene, camera) => {
+    const now = performance.now();
+    if (now - lastRun < 90) return;
+    lastRun = now;
+
+    const uniforms = mesh.material.uniforms;
+    mesh.updateWorldMatrix(true, false);
+    camLocal.copy(camera.position);
+    mesh.worldToLocal(camLocal);
+    const dist = camLocal.length();
+
+    if (uniforms.uAssemble.value < 0.999 || dist > DETAIL_NEAR) {
+      if (!cleared) release();
+      return;
+    }
+
+    const height = renderer.domElement.clientHeight || 800;
+    const pxPerUnit = (height * 0.5) / (Math.tan((camera.fov * Math.PI) / 360) * Math.max(dist, 0.05));
+
+    // walk out from the camera's bucket until there are enough candidates
+    const bx = bucket(camLocal.x);
+    const by = bucket(camLocal.y);
+    const bz = bucket(camLocal.z);
+    near.length = 0;
+    for (let r = 0; r <= 6 && near.length < DETAIL_SLOTS * 4; r++) {
+      for (let dx = -r; dx <= r; dx++) {
+        for (let dy = -r; dy <= r; dy++) {
+          for (let dz = -r; dz <= r; dz++) {
+            if (Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) !== r) continue;
+            const list = grid.get(`${bx + dx},${by + dy},${bz + dz}`);
+            if (!list) continue;
+            for (let k = 0; k < list.length; k++) {
+              const i = list[k];
+              const ex = data.pos[i * 3] - camLocal.x;
+              const ey = data.pos[i * 3 + 1] - camLocal.y;
+              const ez = data.pos[i * 3 + 2] - camLocal.z;
+              const d = Math.sqrt(ex * ex + ey * ey + ez * ez);
+              const px = ((data.scale[i] / aspect) * pxPerUnit) / Math.max(d, 0.05);
+              if (px < DETAIL_MIN_PX) continue;
+              near.push([d, i]);
+            }
+          }
+        }
+      }
+    }
+
+    near.sort((a, b) => a[0] - b[0]);
+    const count = Math.min(slots.length, near.length);
+
+    const wanted = new Set();
+    for (let s = 0; s < count; s++) {
+      const i = near[s][1];
+      wanted.add(i);
+      const quad = slots[s];
+      const tex = textureFor(data.phrase[i]);
+      if (!tex) { quad.visible = false; continue; }
+      if (quad.material.map !== tex) {
+        quad.material.map = tex;
+        quad.material.needsUpdate = true;
+      }
+      const i4 = i * 4;
+      const shade = data.color[i4 + 3];
+      quad.material.color.setRGB(
+        Math.min(1, data.color[i4] * shade * 1.15),
+        Math.min(1, data.color[i4 + 1] * shade * 1.15),
+        Math.min(1, data.color[i4 + 2] * shade * 1.15),
+      );
+      quad.position.set(data.pos[i * 3], data.pos[i * 3 + 1], data.pos[i * 3 + 2]);
+      quad.quaternion.set(data.quat[i4], data.quat[i4 + 1], data.quat[i4 + 2], data.quat[i4 + 3]);
+      // the closer the camera gets, the larger the detail cards are drawn, so a
+      // sentence ends up wide enough on screen to actually read. Only the nearest
+      // few dozen cards grow; the rest of the flower keeps its scale.
+      const prox = Math.min(1, Math.max(0, (1.6 - dist) / 1.25));
+      const grow = 1 + prox * prox * 9;
+      const s0 = data.scale[i] * 1.01 * grow;
+      quad.scale.set(s0, s0 / aspect, 1);
+      quad.visible = true;
+    }
+    for (let s = count; s < slots.length; s++) slots[s].visible = false;
+
+    // the atlas copy of a detailed card steps aside so the sharp one stands alone
+    let dirty = false;
+    for (const i of hidden) {
+      if (!wanted.has(i)) { scaleAttr.array[i] = data.scale[i]; hidden.delete(i); dirty = true; }
+    }
+    for (const i of wanted) {
+      if (!hidden.has(i)) { scaleAttr.array[i] = 0; hidden.add(i); dirty = true; }
+    }
+    if (dirty) scaleAttr.needsUpdate = true;
+    cleared = false;
+  };
+}
+
 export class CardBuilder {
   constructor() {
     this.items = [];
@@ -196,6 +420,7 @@ const vertexShader = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vColor;
   varying float vFog;
+  varying float vPx;
 
   vec4 slerp(vec4 a, vec4 b, float t) {
     float d = dot(a, b);
@@ -258,6 +483,11 @@ const vertexShader = /* glsl */ `
 
     vec4 mv = modelViewMatrix * vec4(world, 1.0);
     vFog = smoothstep(uFogNear, uFogFar, -mv.z);
+
+    // how tall this card is on screen, 0 = a speck, 1 = comfortably large.
+    // small cards get their alpha lifted so a distant petal stays a surface
+    float ndcH = (s / uCardAspect) * projectionMatrix[1][1] / max(-mv.z, 0.0001);
+    vPx = clamp(ndcH * 0.5 * 900.0 / 14.0, 0.0, 1.0);
     gl_Position = projectionMatrix * mv;
   }
 `;
@@ -269,11 +499,14 @@ const fragmentShader = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vColor;
   varying float vFog;
+  varying float vPx;
 
   void main() {
-    float a = texture2D(uMap, vUv).a;
-    // alphaTest instead of blending: no sorting, no overdraw cost, crisp glyphs
-    if (a < 0.20) discard;
+    // alphaTest instead of blending: no sorting, no overdraw cost, crisp glyphs.
+    // the cutoff relaxes for cards only a few pixels tall, so they survive
+    // minification instead of thinning the flower out
+    float a = texture2D(uMap, vUv).a * mix(1.7, 1.0, vPx);
+    if (a < mix(0.09, 0.20, vPx)) discard;
     vec3 col = vColor;
     col = mix(col, uFogColor, vFog * 0.92);
     gl_FragColor = vec4(col, 1.0);
@@ -339,5 +572,6 @@ export function createField(data, atlas, options = {}) {
 
   const mesh = new THREE.Mesh(geo, material);
   mesh.frustumCulled = false;
+  attachDetail(mesh, geo, data, atlas, options);
   return mesh;
 }
