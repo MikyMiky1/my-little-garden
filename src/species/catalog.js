@@ -180,7 +180,7 @@ export const SPECIES = [
   },
   {
     id: 'vanilla-orchid', name: 'Vanilla Orchid', arch: 'A4', palette: 'acid',
-    bloom: 'hanging', stage: 'open', scale: [0.55, 0.8], height: 0.55,
+    bloom: 'hanging', stage: 'open', scale: [0.9, 1.15], height: 0.55,
     petal: { shape: 'linear', count: [5, 6], layers: 1, curl: 0.3, twist: 0.18 },
     centre: { type: 'cluster', size: 0.03 },
     stem: { form: 'trailing', leaves: 3, leaf: 'round' },
@@ -308,7 +308,7 @@ export const SPECIES = [
   },
   {
     id: 'fritillary', name: 'Fritillary', arch: 'A8', palette: 'amber',
-    bloom: 'hanging', stage: 'open', scale: [0.65, 0.85], height: 0.66,
+    bloom: 'hanging', stage: 'open', scale: [0.95, 1.2], height: 0.66,
     petal: { shape: 'orbicular', count: [6, 7], layers: 2, curl: 0.6, twist: 0.14 },
     centre: { type: 'cluster', size: 0.04 },
     stem: { form: 'erect', leaves: 3, leaf: 'needle' },
@@ -384,7 +384,7 @@ export const SPECIES = [
   },
   {
     id: 'meadow-rue', name: 'Meadow Rue', arch: 'A10', palette: 'acid',
-    bloom: 'spray', stage: 'open', scale: [0.6, 0.85], height: 0.75,
+    bloom: 'spray', stage: 'open', scale: [0.9, 1.15], height: 0.75,
     petal: { shape: 'none', count: [0, 0], layers: 0, curl: 0, twist: 0 },
     centre: { type: 'stamens', size: 0.1 },
     stem: { form: 'erect', leaves: 2, leaf: 'round' },
@@ -462,7 +462,7 @@ export const SPECIES = [
   },
   {
     id: 'santolina-button', name: 'Santolina Button', arch: 'A13', palette: 'ash',
-    bloom: 'single', stage: 'open', scale: [0.45, 0.6], height: 0.55,
+    bloom: 'single', stage: 'open', scale: [0.85, 1.05], height: 0.55,
     petal: { shape: 'linear', count: [3, 4], layers: 1, curl: 0.15, twist: 0.06 },
     centre: { type: 'cluster', size: 0.04 },
     stem: { form: 'erect', leaves: 2, leaf: 'needle' },
@@ -530,7 +530,7 @@ export const SPECIES = [
   },
   {
     id: 'aeonium', name: 'Aeonium', arch: 'A15', palette: 'plum',
-    bloom: 'mat', stage: 'open', scale: [0.65, 0.9], height: 0.12,
+    bloom: 'mat', stage: 'open', scale: [1.0, 1.3], height: 0.12,
     petal: { shape: 'spatulate', count: [10, 13], layers: 4, curl: 0.6, twist: 0.06 },
     centre: { type: 'cluster', size: 0.04 },
     stem: { form: 'none', leaves: 0, leaf: 'round' },
