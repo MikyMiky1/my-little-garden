@@ -70,7 +70,10 @@ export function petal(s, o) {
   // it reads as a barcode of slivers instead of a petal. Two or three cards
   // across the widest part is the point where the word on them still shows and
   // the shape still reads.
-  const cardW = Math.max(size, width * 0.45);
+  // A card much wider than a third of the petal leaves only two columns, the
+  // columns touch, and a long sentence then merges with its neighbour into one
+  // solid plate of text instead of reading as a petal.
+  const cardW = Math.max(size, width * (width > 0.3 ? 0.26 : 0.45));
   const c = Math.cos(angle);
   const sn = Math.sin(angle);
   const ct = Math.cos(tilt);

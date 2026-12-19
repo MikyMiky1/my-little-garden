@@ -232,6 +232,11 @@ function detailTexture(phrase) {
     if (width <= room) break;
   }
   ctx.font = `600 ${size}px ${FONT}`;
+  // A sentence that still does not fit at the smallest size is left to the
+  // atlas cell, which clips it with an ellipsis at the 24px floor. Squeezed
+  // any harder the glyphs merge into a solid band, and a detail card grown to
+  // fill the screen then reads as a grey slab instead of as words.
+  if (width > room) return null;
   const squeeze = Math.min(1, room / Math.max(width, 1));
 
   ctx.save();
@@ -297,6 +302,7 @@ function attachDetail(mesh, geo, data, atlas) {
 
   const scaleAttr = geo.getAttribute('aScale');
   const hidden = new Set();
+  const tooLong = new Set(); // phrases that never fit a detail card
   const cache = new Map();
   const cacheMax = DETAIL_SLOTS * 2;
   const camLocal = new THREE.Vector3();
@@ -314,7 +320,12 @@ function attachDetail(mesh, geo, data, atlas) {
     }
     const phrase = phrases[key];
     if (!phrase) return null;
+    if (tooLong.has(key)) return null;
     tex = detailTexture(phrase);
+    if (!tex) {
+      tooLong.add(key);
+      return null;
+    }
     cache.set(key, tex);
     if (cache.size > cacheMax) {
       const oldest = cache.keys().next().value;
@@ -386,13 +397,15 @@ function attachDetail(mesh, geo, data, atlas) {
     const wanted = new Set();
     for (let s = 0; s < count; s++) {
       const i = near[s][1];
-      wanted.add(i);
       const quad = slots[s];
       const tex = textureFor(data.phrase[i]);
       if (!tex) {
+        // no detail card: the atlas copy stays at its own scale, which is the
+        // only version of this sentence that is legible at all
         quad.visible = false;
         continue;
       }
+      wanted.add(i);
       if (quad.material.map !== tex) {
         quad.material.map = tex;
         quad.material.needsUpdate = true;
