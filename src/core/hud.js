@@ -42,7 +42,17 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
   /* ---------------------------------------------------------- garden panel */
 
   const tiles = new Map();
+  const groupLabel = { garden: 'the first garden', catalog: 'the wild catalog' };
+  let lastGroup = null;
   flowers.forEach((flower, i) => {
+    const group = flower.group || 'garden';
+    if (group !== lastGroup) {
+      lastGroup = group;
+      const head = document.createElement('p');
+      head.className = 'garden-grid__group';
+      head.textContent = groupLabel[group] || group;
+      el.gardenGrid.appendChild(head);
+    }
     const tile = document.createElement('button');
     tile.type = 'button';
     tile.className = 'tile';

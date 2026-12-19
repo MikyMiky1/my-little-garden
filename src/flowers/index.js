@@ -37,3 +37,31 @@ export const FLOWERS = [
 export const ORDER = FLOWERS.map((f) => f.id);
 
 export const REGISTRY = Object.fromEntries(FLOWERS.map((f) => [f.id, f]));
+
+/* ---------------------------------------------------------------------------
+ * The catalog species.
+ *
+ * These are not hand-written modules: each one is a data entry in
+ * src/species/catalog.js, built by one of the twenty archetypes. They load
+ * through the same lazy `load` hook as a hand-built flower, so the garden, the
+ * hud and the renderer treat them identically.
+ */
+import { SPECIES, ARCH_META } from '../species/catalog.js';
+import { palette } from '../species/palettes.js';
+
+const catalog = SPECIES.map((entry) => {
+  const meta = ARCH_META[entry.arch];
+  return {
+    id: entry.id,
+    name: entry.name,
+    note: `${meta.label} · ${meta.note}`,
+    accent: palette(entry.palette).stops[2],
+    group: 'catalog',
+    arch: entry.arch,
+    load: () => import('../species/species-flower.js').then((m) => ({ default: m.makeSpeciesFlower(entry) })),
+  };
+});
+
+FLOWERS.push(...catalog);
+ORDER.push(...catalog.map((f) => f.id));
+for (const entry of catalog) REGISTRY[entry.id] = entry;

@@ -351,6 +351,17 @@
   overscroll-behavior: contain;
 }
 
+.garden-grid__group {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 12px 14px 8px;
+  background: #0a0612;
+  font-size: 9px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
 .tile {
   position: relative;
   display: grid;

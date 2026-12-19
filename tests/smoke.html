@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>species smoke test</title>
+<style>
+  body { background: #06030c; color: #f7edf2; font: 12px ui-monospace, monospace; padding: 20px; }
+  pre { white-space: pre-wrap; }
+  .fail { color: #ff6f9c; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<pre id="result">running</pre>
+<script type="module">
+/**
+ * Builds every catalog species once, in a browser, with a stub atlas and no
+ * renderer. This is the test that catches what node cannot: a broken import,
+ * an archetype that throws on a species it has not seen, a card array with NaN
+ * in it, a builder that does not exist, a build that is not reproducible, and
+ * two species whose geometry is the same shape.
+ *
+ * The page prints one JSON line.
+ */
+import { SPECIES, ARCH } from '../src/species/catalog.js';
+import { makeSpeciesFlower } from '../src/species/species-flower.js';
+import { ARCHETYPE_NAMES } from '../src/species/build.js';
+import { mulberry32 } from '../src/core/rng.js';
+
+const stubAtlas = {
+  cells: [{ u: 0, v: 0, su: 1, sv: 1 }],
+  phrases: [{ lang: 'English', text: 'I love you' }],
+  mark: () => 0,
+  isMark: () => false,
+};
+
+const quality = { ratio: 1, cardScale: 1, small: false };
+const report = { total: SPECIES.length, ok: 0, failed: [], warnings: [], checks: {} };
+
+/* 1. every archetype has a builder, and every builder has species */
+report.checks.builders = {
+  missing: Object.keys(ARCH).filter((a) => !ARCHETYPE_NAMES.includes(a)),
+  extra: ARCHETYPE_NAMES.filter((a) => !ARCH[a]),
+  count: ARCHETYPE_NAMES.length,
+};
+
+/* the silhouette: highest card radius in each of 16 height slices, scaled to
+ * the tallest, rounded hard. Two plants with the same string occupy the same
+ * space, whatever they are made of. */
+function silhouette(data) {
+  const bins = new Array(16).fill(0);
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < data.count; i++) {
+    const y = data.pos[i * 3 + 1];
+    if (y < lo) lo = y;
+    if (y > hi) hi = y;
+  }
+  const span = Math.max(1e-6, hi - lo);
+  for (let i = 0; i < data.count; i++) {
+    const x = data.pos[i * 3];
+    const y = data.pos[i * 3 + 1];
+    const z = data.pos[i * 3 + 2];
+    const bin = Math.min(15, Math.max(0, Math.floor(((y - lo) / span) * 16)));
+    const r = Math.hypot(x, z);
+    if (r > bins[bin]) bins[bin] = r;
+  }
+  const top = Math.max(...bins) || 1;
+  return bins.map((b) => (b / top).toFixed(2)).join(',');
+}
+
+function fingerprint(data) {
+  let h = 0x811c9dc5;
+  const step = Math.max(1, Math.floor(data.pos.length / 512));
+  for (let i = 0; i < data.pos.length; i += step) {
+    h ^= Math.round(data.pos[i] * 1000) & 0xffff;
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16);
+}
+
+const silhouettes = new Map();
+const builds = [];
+
+for (const entry of SPECIES) {
+  try {
+    const flower = makeSpeciesFlower(entry);
+    const data = flower.build({ atlas: stubAtlas, rng: mulberry32(flower.seed), quality });
+    if (!data || !data.count) throw new Error('built no cards');
+
+    let bad = 0;
+    for (let i = 0; i < data.pos.length; i++) if (!Number.isFinite(data.pos[i])) bad++;
+    for (let i = 0; i < data.quat.length; i++) if (!Number.isFinite(data.quat[i])) bad++;
+    for (let i = 0; i < data.color.length; i++) if (!Number.isFinite(data.color[i])) bad++;
+    if (bad) throw new Error(`${bad} non-finite values`);
+
+    // reproducibility: a second build from the same seed must be identical
+    const again = flower.build({ atlas: stubAtlas, rng: mulberry32(flower.seed), quality });
+    const print = fingerprint(data);
+    if (print !== fingerprint(again)) throw new Error('build is not reproducible from its seed');
+
+    if (data.count < 120) report.warnings.push(`${entry.id}: only ${data.count} cards`);
+
+    const sil = silhouette(data);
+    if (silhouettes.has(sil)) report.failed.push({ id: entry.id, error: `same silhouette as ${silhouettes.get(sil)}` });
+    else silhouettes.set(sil, entry.id);
+
+    builds.push({ id: entry.id, arch: entry.arch, cards: data.count, print });
+    report.ok++;
+  } catch (error) {
+    report.failed.push({ id: entry.id, error: String(error && error.message ? error.message : error) });
+  }
+}
+
+report.checks.silhouettes = { unique: silhouettes.size, of: SPECIES.length };
+report.checks.cards = {
+  min: Math.min(...builds.map((b) => b.cards)),
+  max: Math.max(...builds.map((b) => b.cards)),
+  total: builds.reduce((n, b) => n + b.cards, 0),
+};
+report.checks.archetypes = builds.reduce((m, b) => ((m[b.arch] = (m[b.arch] || 0) + 1), m), {});
+
+report.checks.heaviest = builds.slice().sort((a, b) => b.cards - a.cards).slice(0, 12).map((b) => `${b.id}:${b.arch}:${b.cards}`);
+report.checks.lightest = builds.slice().sort((a, b) => a.cards - b.cards).slice(0, 5).map((b) => `${b.id}:${b.arch}:${b.cards}`);
+report.checks.median = builds.map((b) => b.cards).sort((a, b) => a - b)[Math.floor(builds.length / 2)];
+
+document.getElementById('result').textContent = JSON.stringify(report);
+</script>
+</body>
+</html>

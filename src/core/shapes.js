@@ -1,4 +1,5 @@
 import { CardBuilder } from './cards.js';
+import { color as toColor } from './color.js';
 import {
   TAU,
   clamp,
@@ -34,7 +35,15 @@ import {
 
 const DEFAULT_SIZE = 0.045;
 
-export function sculpt(builder = new CardBuilder(), { rnd = mulberry32(1), atlas = null, phraseCount = 1, origin = [0, 0, 0], cardScale = 1 } = {}) {
+/**
+ * `density` (0..1] coarsens the grid everywhere at once: surfaces fit fewer,
+ * slightly larger cards, dots keep a fraction of their marks, threads take
+ * shorter steps. It exists so a very detailed flower can be held to a card
+ * budget without losing any of its parts: the anatomy stays, the resolution
+ * drops.
+ */
+export function sculpt(builder = new CardBuilder(), { rnd = mulberry32(1), atlas = null, phraseCount = 1, origin = [0, 0, 0], cardScale = 1, density = 1 } = {}) {
+  const dens = 1 / Math.sqrt(Math.max(0.05, density));
   const marks = atlas ? atlas.marks : {};
   const mark = (name) => (atlas ? atlas.mark(name) : 0);
 
@@ -45,6 +54,9 @@ export function sculpt(builder = new CardBuilder(), { rnd = mulberry32(1), atlas
 
   /** One card. Everything else in this file funnels through here. */
   function card(o) {
+    // a flower may hand over a hex string, a THREE.Color, or a function of the
+    // surface; the packed arrays only ever take a colour object
+    if (typeof o.c === 'string') o.c = toColor(o.c);
     const from = o.from ?? o.sp ?? [origin[0] + rand(rnd, -0.05, 0.05), origin[1] + rand(rnd, -0.05, 0.05), origin[2] + rand(rnd, -0.05, 0.05)];
     const q = o.q ?? frameQuat(o.n ?? [0, 0, 1], o.up ?? [0, 1, 0], o.roll ?? 0);
     builder.add({
@@ -102,7 +114,7 @@ export function sculpt(builder = new CardBuilder(), { rnd = mulberry32(1), atlas
       phrase,
     } = o;
 
-    const cardW = (resolve(size) ?? 0.03) * cardScale;
+    const cardW = (resolve(size) ?? 0.03) * cardScale * dens;
     let cols = o.cols;
     let rows = o.rows;
 
@@ -153,7 +165,7 @@ export function sculpt(builder = new CardBuilder(), { rnd = mulberry32(1), atlas
           n: hit.n ?? [0, 0, 1],
           up: hit.up,
           roll: hit.roll ?? resolve(roll, uu, vv, hit),
-          s: resolve(size, uu, vv, hit) !== undefined ? resolve(size, uu, vv, hit) : cardW,
+          s: resolve(size, uu, vv, hit) !== undefined ? resolve(size, uu, vv, hit) * dens : cardW,
           c: hit.c ?? resolve(color, uu, vv, hit),
           start: hit.start ?? resolve(start, uu, vv, hit),
           span: hit.span ?? resolve(span, uu, vv, hit),
@@ -188,9 +200,10 @@ export function sculpt(builder = new CardBuilder(), { rnd = mulberry32(1), atlas
       phrase,
     } = o;
 
+    const stride = Math.max(2, Math.round(steps / dens));
     let prev = null;
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
+    for (let i = 0; i <= stride; i++) {
+      const t = i / stride;
       const hit = curve(t);
       if (!hit || !hit.p) continue;
       const p = hit.p;
@@ -237,9 +250,10 @@ export function sculpt(builder = new CardBuilder(), { rnd = mulberry32(1), atlas
       phrase,
     } = o;
     const cell = markName ? mark(markName) : null;
+    const marks = Math.max(1, Math.round(count * density));
 
-    for (let i = 0; i < count; i++) {
-      const hit = at(i / count, i);
+    for (let i = 0; i < marks; i++) {
+      const hit = at(i / marks, i);
       if (!hit || !hit.p) continue;
       card({
         p: hit.p,

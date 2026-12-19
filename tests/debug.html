@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>species debug view</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #06030c; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #stats { position: fixed; left: 8px; top: 8px; color: #9df; font: 11px ui-monospace, monospace; white-space: pre; z-index: 9; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="stats">building</div>
+<script type="module">
+/**
+ * One species, one fixed camera, no bloom, no HUD: ?id=<species>&pitch=<deg>&yaw=<deg>&zoom=<f>
+ * plus a text block of the numbers the framing depends on. This exists so a
+ * flower can be looked at honestly, at size, while it is being built.
+ */
+import * as THREE from 'three';
+import { buildAtlas, createField } from '../src/core/cards.js';
+import { mulberry32 } from '../src/core/rng.js';
+import { makeSpeciesFlower } from '../src/species/species-flower.js';
+
+const params = new URLSearchParams(location.search);
+const id = params.get('id') || 'sunflower-disc';
+const pitch = Number(params.get('pitch') ?? 12) * Math.PI / 180;
+const yaw = Number(params.get('yaw') ?? 0) * Math.PI / 180;
+const zoom = Number(params.get('zoom') ?? 1);
+
+const entry = (await import('../src/species/catalog.js')).SPECIES.find((s) => s.id === id);
+if (!entry) throw new Error(`no species ${id}`);
+
+const flower = makeSpeciesFlower(entry);
+const atlas = buildAtlas(flower.phrases);
+const quality = { small: false, ratio: 1, cardScale: Number(params.get('card') ?? 1) };
+const data = flower.build({ atlas, rng: mulberry32(flower.seed), quality, phrases: flower.phrases });
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#06030c');
+const mesh = createField(data, atlas, { detail: false });
+scene.add(mesh);
+
+let minY = Infinity, maxY = -Infinity, maxR = 0;
+for (let i = 0; i < data.count; i++) {
+  const x = data.pos[i * 3], y = data.pos[i * 3 + 1], z = data.pos[i * 3 + 2];
+  minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+  maxR = Math.max(maxR, Math.hypot(x, z));
+}
+const halfH = Math.max(0.12, (maxY - minY) / 2) * 1.42;
+const halfW = Math.max(0.12, maxR) * 1.5;
+const centerY = (maxY + minY) / 2;
+
+const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.01, 200);
+const vFov = camera.fov * Math.PI / 180;
+const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+const distance = Math.max(halfH / Math.tan(vFov / 2), halfW / Math.tan(hFov / 2)) / zoom;
+camera.position.set(Math.sin(pitch) * distance * Math.cos(yaw), centerY + Math.cos(pitch) * distance, Math.sin(pitch) * distance * Math.sin(yaw));
+camera.lookAt(0, centerY, 0);
+
+// progress to the end of the growth, then render one frame
+mesh.material.uniforms.uProgress.value = 1;
+mesh.material.uniforms.uAssemble.value = 1;
+renderer.render(scene, camera);
+
+// how much of the box is a handful of cards: sort the y values and see where
+// the 2nd and 98th percentile sit. A big gap means the framing is being set by
+// a few strays and the flower itself is small in the picture.
+const ys = Array.from({ length: data.count }, (_, i) => data.pos[i * 3 + 1]).sort((a, b) => a - b);
+const pct = (q) => ys[Math.min(ys.length - 1, Math.floor(ys.length * q))];
+const round = (n) => Math.round(n * 1000) / 1000;
+document.getElementById('stats').textContent = [
+  `${flower.name} (${entry.arch}) cards ${data.count}`,
+  `bbox y ${round(minY)}..${round(maxY)}  maxR ${round(maxR)}`,
+  `frame halfH ${round(halfH)} halfW ${round(halfW)} dist ${round(distance)}`,
+  `y p2 ${round(pct(0.02))} p50 ${round(pct(0.5))} p98 ${round(pct(0.98))}`,
+].join('\n');
+document.title = JSON.stringify({ id, cards: data.count, minY: round(minY), maxY: round(maxY), maxR: round(maxR) });
+</script>
+</body>
+</html>
