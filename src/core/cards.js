@@ -270,9 +270,11 @@ export function buildAtlas(phrases, { marks = MARKS } = {}) {
 // individually rendered high resolution textures. Bounded by a fixed slot pool
 // and an LRU cache, so the cost stays flat whatever the zoom.
 const DETAIL_SLOTS = typeof window !== 'undefined' && window.innerWidth < 700 ? 40 : 100;
-const DETAIL_CELL = 0.11; // spatial bucket, world units
+const DETAIL_CELL = 0.3; // spatial bucket, world units
+const DETAIL_REACH = 12; // buckets walked out from the camera: 3.6 world units
 const DETAIL_NEAR = 3.0; // camera distance at which detail switches on
-const DETAIL_MIN_PX = 20; // a card shorter than this on screen keeps the atlas
+const DETAIL_MIN_PX = 30; // a card narrower than this on screen keeps the atlas
+const DETAIL_GROW = 6; // the most a detail card is drawn larger than its own size
 /**
  * The size of a detail card's texture, and the most pixels it is ever allowed
  * to cover. A card drawn wider than its own texture is magnified, and a
@@ -389,6 +391,8 @@ function attachDetail(mesh, geo, data, atlas) {
   const cache = new Map();
   const cacheMax = DETAIL_SLOTS * 2;
   const camLocal = new THREE.Vector3();
+  const localToCam = new THREE.Matrix4();
+  const pt = new THREE.Vector3();
   const near = [];
   let lastRun = 0;
   let cleared = true;
@@ -452,14 +456,25 @@ function attachDetail(mesh, geo, data, atlas) {
     }
 
     const height = viewH;
-    const pxPerUnit = (height * 0.5) / (Math.tan((camera.fov * Math.PI) / 360) * Math.max(dist, 0.05));
+    const viewW = renderer.domElement.clientWidth || 400;
+    const dpr = renderer.getPixelRatio() || 1;
+    const pxPerUnit = (height * 0.5) / Math.tan((camera.fov * Math.PI) / 360);
 
-    // walk out from the camera's bucket until there are enough candidates
+    // Cards are ranked by how much of the screen they cover, not by how close
+    // they sit to the camera. At deep zoom the two disagree: a card a hand's
+    // width off to the side can fill a third of the viewport while forty
+    // smaller cards nearer the lens take every slot, and the big one is left
+    // showing its atlas cell, magnified into a flat slab. Same slots, spent on
+    // the cards a person is actually looking at.
+    const tanHalf = Math.tan((camera.fov * Math.PI) / 360);
+    const fovAspect = camera.aspect || 1;
+    localToCam.multiplyMatrices(camera.matrixWorldInverse, mesh.matrixWorld);
+
     const bx = bucket(camLocal.x);
     const by = bucket(camLocal.y);
     const bz = bucket(camLocal.z);
     near.length = 0;
-    for (let r = 0; r <= 6 && near.length < DETAIL_SLOTS * 4; r++) {
+    for (let r = 0; r <= DETAIL_REACH; r++) {
       for (let dx = -r; dx <= r; dx++) {
         for (let dy = -r; dy <= r; dy++) {
           for (let dz = -r; dz <= r; dz++) {
@@ -468,20 +483,23 @@ function attachDetail(mesh, geo, data, atlas) {
             if (!list) continue;
             for (let k = 0; k < list.length; k++) {
               const i = list[k];
-              const ex = data.pos[i * 3] - camLocal.x;
-              const ey = data.pos[i * 3 + 1] - camLocal.y;
-              const ez = data.pos[i * 3 + 2] - camLocal.z;
-              const d = Math.sqrt(ex * ex + ey * ey + ez * ez);
-              const px = ((data.scale[i] / aspect) * pxPerUnit) / Math.max(d, 0.05);
+              pt.set(data.pos[i * 3], data.pos[i * 3 + 1], data.pos[i * 3 + 2]).applyMatrix4(localToCam);
+              const depth = -pt.z; // in front of the lens is positive
+              if (depth <= 0.02) continue;
+              const px = (data.scale[i] * pxPerUnit) / Math.max(depth, 0.05); // width on screen
               if (px < DETAIL_MIN_PX) continue;
-              near.push([d, i]);
+              // a huge card just outside the frame is no use on screen
+              const limX = depth * tanHalf * fovAspect * 1.25;
+              const limY = depth * tanHalf * 1.25;
+              if (Math.abs(pt.x) > limX || Math.abs(pt.y) > limY) continue;
+              near.push([px, i, depth]);
             }
           }
         }
       }
     }
 
-    near.sort((a, b) => a[0] - b[0]);
+    near.sort((a, b) => b[0] - a[0]);
     const count = Math.min(slots.length, near.length);
 
     const wanted = new Set();
@@ -512,16 +530,23 @@ function attachDetail(mesh, geo, data, atlas) {
       // the closer the camera gets, the larger the detail cards are drawn, so a
       // sentence ends up wide enough on screen to actually read. Only the nearest
       // few dozen cards grow; the rest of the flower keeps its scale.
-      const prox = Math.min(1, Math.max(0, (1.6 - dist) / 1.25));
-      const grow = 1 + prox * prox * 9;
+      const depth = near[s][2];
+      // grow the card until its words are wide enough to read, and no further
+      // than the texture can stay sharp: a card is never magnified
+      const natW = (data.scale[i] * pxPerUnit) / Math.max(depth, 0.05);
+      // the closer the camera gets, the larger the words are drawn, easing in
+      // from the size at which a card stops being a shape and starts being a
+      // sentence nobody can read. Bounded by the texture, so it never blurs.
+      const ramp = Math.min(1, Math.max(0, (natW - DETAIL_MIN_PX) / 60));
+      const targetW = Math.min(viewW * 0.8, DETAIL_MAX_PX / dpr) * ramp;
+      const grow = Math.min(DETAIL_GROW, Math.max(1, targetW / Math.max(natW, 1)));
       // never wider on screen than the texture is: past that the card is being
       // magnified and the sentence blurs into a band of light
       // device pixels, not CSS ones: on a phone at ratio 3 a card 400 CSS px
       // wide is 1200 real pixels of texture being stretched from 1024
-      const pxPerPx = pxPerUnit / Math.max(near[s][0], 0.05);
-      const dpr = renderer.getPixelRatio() || 1;
+      const pxPerPx = pxPerUnit / Math.max(depth, 0.05);
       const roomPx = DETAIL_MAX_PX / (pxPerPx * dpr);
-      const s0 = Math.min(data.scale[i] * 1.01 * grow, roomPx);
+      const s0 = Math.min(data.scale[i] * grow, roomPx);
       quad.scale.set(s0, s0 / aspect, 1);
       quad.visible = true;
     }

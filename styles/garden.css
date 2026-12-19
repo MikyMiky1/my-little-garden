@@ -775,3 +775,154 @@ body.is-swapping .app {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------------------------------------------------------- the ground the
+   words stand on.
+   The flower is drawn on the same glass as the caption, and at reading zoom
+   the cards grow large enough to run straight through it: bright glyphs behind
+   bright glyphs, and the one line that names the flower stops being readable.
+   A soft ground from the bottom of the screen up gives the caption its own
+   surface without drawing a box around it. */
+
+.app::after {
+  content: "";
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: min(58vh, 470px);
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(6, 3, 12, 0.94) 0%,
+    rgba(6, 3, 12, 0.9) 26%,
+    rgba(6, 3, 12, 0.66) 48%,
+    rgba(6, 3, 12, 0.3) 72%,
+    rgba(6, 3, 12, 0) 100%
+  );
+}
+
+/* ------------------------------------------------------------ short screens
+   A page zoomed to 200%, a small window, a phone on its side: the viewport is
+   about 200 by 420 and the HUD is five stacked rows. It does not fit, and the
+   page cannot scroll, so the bar was pushed off the top and the caption landed
+   on the flower. Each step down drops the rows that repeat something already
+   on screen rather than shrinking type until nothing can be read. */
+
+@media (max-height: 700px) {
+  .app {
+    gap: clamp(6px, 1.4vh, 12px);
+  }
+  .stages {
+    display: none;
+  }
+  .deck {
+    gap: 7px;
+  }
+  .titleblock__sub {
+    display: none;
+  }
+  .titleblock__index {
+    margin-bottom: 7px;
+  }
+}
+
+@media (max-height: 560px) {
+  :root {
+    --pad: clamp(12px, 2.6vw, 22px);
+  }
+  .quote {
+    display: none;
+  }
+  .readout {
+    display: none;
+  }
+  .titleblock__name {
+    font-size: clamp(24px, 6.4vw, 40px);
+  }
+  .app::after {
+    height: min(64vh, 340px);
+  }
+}
+
+@media (max-height: 440px) {
+  .titleblock__index {
+    display: none;
+  }
+  .deck__bar {
+    display: none;
+  }
+  .deck {
+    gap: 4px;
+  }
+  .transport button {
+    padding: 5px 8px;
+  }
+  .titleblock__name {
+    font-size: clamp(20px, 5.6vw, 30px);
+  }
+}
+
+/* narrow: the bar holds a wordmark and two pills, and on a page zoomed to
+   200% that is more than the width has room for */
+@media (max-width: 400px) {
+  .bar {
+    gap: 8px;
+  }
+  .wordmark {
+    gap: 7px;
+    letter-spacing: 0.22em;
+  }
+  .garden-toggle {
+    padding: 6px 10px;
+    letter-spacing: 0.16em;
+  }
+  .words-toggle {
+    padding: 8px 10px;
+    letter-spacing: 0.14em;
+  }
+}
+
+@media (max-width: 320px) {
+  .wordmark span:last-child {
+    display: none;
+  }
+  .bar__actions {
+    gap: 5px;
+  }
+  .garden-toggle,
+  .words-toggle {
+    padding: 6px 8px;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+  }
+  .garden-toggle__count {
+    display: none;
+  }
+  .transport button {
+    padding: 5px 7px;
+  }
+}
+
+/* 200% zoom on a phone leaves about 190 CSS px of width, which is not enough
+   for the bar and the transport on one line each. The bar wraps; the transport
+   keeps the three controls that move between flowers and the bloom, and gives
+   up the two that step through a bloom and the speed. */
+@media (max-width: 320px) {
+  .bar {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .bar__actions {
+    margin-left: auto;
+  }
+  #step-back,
+  #step-fwd,
+  .speed {
+    display: none;
+  }
+  .deck__row {
+    justify-content: center;
+  }
+}
