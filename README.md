@@ -156,8 +156,8 @@ the width, and any more margin turns it into a smudge in the middle.
 
 ## Cost
 
-About 218,000 cards across the seventy-seven catalog species; the smallest
-flower is 489 cards and the largest 13,409. Every flower is one draw call and
+About 262,000 cards across the seventy-seven catalog species; the smallest
+flower is 523 cards, the largest 14,184, the median 2,356. Every flower is one draw call and
 one atlas. Quality steps down on a slow frame by lowering the pixel ratio, and
 the cards coarsen with it.
 
