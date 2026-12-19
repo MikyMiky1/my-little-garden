@@ -45,7 +45,7 @@ export default defineFlower({
       v: [0, 1],
       surface: (u, v) => {
         const a = u * TAU;
-        const r = 0.3 + v * 1.15;
+        const r = 0.26 + v * 0.78;
         return { p: [Math.cos(a) * r, WATER - 0.01 - v * 0.02, Math.sin(a) * r], n: [0, 1, 0] };
       },
       color: (u, v) => mix('#06232a', '#12565a', 0.3 + 0.4 * (1 - v)),
@@ -55,7 +55,7 @@ export default defineFlower({
     });
 
     /* two rings on the water */
-    [0.62, 0.92].forEach((radius, k) => {
+    [0.42, 0.66].forEach((radius, k) => {
       s.dots({
         count: Math.round(120 * q),
         mark: 'streak',
@@ -77,10 +77,10 @@ export default defineFlower({
 
     /* petals: four rings, from flat on the water to nearly upright */
     const rings = [
-      { count: 9, tilt: 0.16, len: 0.72, wid: 0.15, tint: ['#8fd8c8', '#ffffff', '#ffd9ea'] },
-      { count: 8, tilt: 0.42, len: 0.6, wid: 0.13, tint: ['#a8e4d6', '#fff6fb', '#ffc4dc'] },
-      { count: 7, tilt: 0.72, len: 0.44, wid: 0.1, tint: ['#ffe1ee', '#fff8fc', '#ff9fc4'] },
-      { count: 5, tilt: 1.0, len: 0.3, wid: 0.08, tint: ['#ffc9dd', '#fffdfd', '#ff7fae'] },
+      { count: 9, tilt: 0.16, len: 0.98, wid: 0.19, tint: ['#8fd8c8', '#ffffff', '#ffd9ea'] },
+      { count: 8, tilt: 0.42, len: 0.82, wid: 0.16, tint: ['#a8e4d6', '#fff6fb', '#ffc4dc'] },
+      { count: 7, tilt: 0.72, len: 0.6, wid: 0.13, tint: ['#ffe1ee', '#fff8fc', '#ff9fc4'] },
+      { count: 5, tilt: 1.0, len: 0.42, wid: 0.1, tint: ['#ffc9dd', '#fffdfd', '#ff7fae'] },
     ];
 
     rings.forEach((ring, ri) => {

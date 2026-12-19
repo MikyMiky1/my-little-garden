@@ -15,12 +15,12 @@ import { sample } from '../core/phrases.js';
 const PH = sample(18);
 
 const BLOSSOMS = [
-  { at: [-0.42, 0.86, 0.06], n: [-0.35, 0.55, 0.75], size: 1.0, spin: 0.3 },
-  { at: [-0.08, 1.12, -0.04], n: [0.1, 0.45, 0.88], size: 1.15, spin: 1.4 },
-  { at: [0.3, 0.94, 0.1], n: [0.45, 0.5, 0.72], size: 0.92, spin: 2.2 },
-  { at: [0.5, 1.2, -0.06], n: [0.55, 0.35, 0.75], size: 0.78, spin: 0.9 },
-  { at: [-0.3, 0.62, 0.12], n: [-0.5, 0.2, 0.84], size: 0.72, spin: 2.9 },
-  { at: [0.12, 1.34, 0.02], n: [0.05, 0.7, 0.7], size: 0.62, spin: 1.9 },
+  { at: [-0.46, 0.78, 0.06], n: [-0.35, 0.55, 0.75], size: 1.9, spin: 0.3 },
+  { at: [-0.05, 1.1, -0.04], n: [0.1, 0.45, 0.88], size: 2.1, spin: 1.4 },
+  { at: [0.34, 0.92, 0.1], n: [0.45, 0.5, 0.72], size: 1.7, spin: 2.2 },
+  { at: [0.56, 1.24, -0.06], n: [0.55, 0.35, 0.75], size: 1.4, spin: 0.9 },
+  { at: [-0.34, 0.56, 0.12], n: [-0.5, 0.2, 0.84], size: 1.2, spin: 2.9 },
+  { at: [0.1, 1.42, 0.02], n: [0.05, 0.7, 0.7], size: 1.0, spin: 1.9 },
 ];
 
 export default defineFlower({
@@ -97,9 +97,9 @@ export default defineFlower({
           v: [0.06, 1],
           surface: (u, v) => {
             // a wide petal with a bite taken out of the tip
-            const notch = 1 - 0.34 * Math.exp(-Math.pow((u - 0.5) / 0.16, 2)) * v * v;
-            const r = (0.04 + v * 0.26 * notch) * scale;
-            const wid = 0.13 * scale * Math.sin(Math.PI * Math.pow(v, 0.62));
+            const notch = 1 - 0.42 * Math.exp(-Math.pow((u - 0.5) / 0.13, 2)) * v * v;
+            const r = (0.03 + v * 0.33 * notch) * scale;
+            const wid = 0.085 * scale * Math.sin(Math.PI * Math.pow(v, 0.55));
             const across = (u * 2 - 1) * wid;
             const lift = 0.05 * v * v * scale;
             return { p: add(at, face([across * c - r * sn, across * sn + r * c, lift])) };
@@ -112,7 +112,7 @@ export default defineFlower({
 
       /* the knot of stamens in the middle */
       s.dots({
-        count: Math.round(26 * q),
+        count: Math.round(14 * q),
         mark: 'grain',
         size: 0.016 * scale,
         at: (t) => {

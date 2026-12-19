@@ -114,10 +114,10 @@ export default defineFlower({
               ],
             };
           },
-          color: (u, v) => ramp(['#5546c8', '#8f7bff', '#c9c0ff', '#f2eeff'], 0.2 + v * 0.8),
+          color: (u, v) => ramp(['#7b6cff', '#b3a4ff', '#e2dcff', '#ffffff'], 0.2 + v * 0.8),
           start: 0.42 + i * 0.04,
           span: 0.2,
-          shade: (u, v) => 0.65 + 0.35 * v,
+          shade: (u, v) => 0.85 + 0.3 * v,
         });
       }
 

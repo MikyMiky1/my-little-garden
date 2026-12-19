@@ -69,17 +69,17 @@ export default defineFlower({
     });
 
     /* the bracts: a Fibonacci spiral over a bowl, longest at the rim */
-    const bracts = Math.round(46 * q) + 20;
+    const bracts = Math.round(64 * q) + 26;
     for (let i = 0; i < bracts; i++) {
       const t = (i + 0.5) / bracts;
       const a = i * 2.399963229728653;
       const ring = Math.sqrt(t); // 0 at the middle, 1 at the rim
-      const radius = 0.06 + ring * 0.3;
+      const radius = 0.05 + ring * 0.26;
       const rise = 0.34 * (1 - Math.pow(ring, 1.7));
       const base = [Math.cos(a) * radius, AT - 0.12 + rise, Math.sin(a) * radius];
       const length = 0.09 + ring * 0.13;
       const width = 0.07 + ring * 0.06;
-      const lean = 0.16 + ring * 0.3;
+      const lean = 0.12 + ring * 0.22;
 
       s.sheet({
         size: 0.014,
@@ -89,7 +89,7 @@ export default defineFlower({
           const wid = width * Math.sin(Math.PI * Math.pow(v, 0.45)) + 0.004;
           const across = (u * 2 - 1) * wid;
           const out = Math.cos(a) * v * length * lean;
-          const up = Math.sin(lean * 0.9) * v * length;
+          const up = v * length * (0.85 - ring * 0.25);
           return {
             p: [
               base[0] + out - Math.sin(a) * across * 0.4,
