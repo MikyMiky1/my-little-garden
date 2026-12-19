@@ -24,7 +24,9 @@
  *
  * The page prints one JSON line.
  */
+import * as THREE from 'three';
 import { SPECIES, ARCH } from '../src/species/catalog.js';
+import { frameFor, fitDistance } from '../src/core/framing.js';
 import { makeSpeciesFlower } from '../src/species/species-flower.js';
 import { ARCHETYPE_NAMES } from '../src/species/build.js';
 import { mulberry32 } from '../src/core/rng.js';
@@ -80,6 +82,69 @@ function fingerprint(data) {
   return (h >>> 0).toString(16);
 }
 
+/**
+ * What the flower actually occupies on a phone, through the real camera.
+ *
+ * The string silhouette above compares geometry and is deliberately strict, but
+ * it says nothing about how two plants look side by side at 390. This grid does:
+ * every card is projected through the same framing the page uses and its ink
+ * lands in an 18x26 cell. Two species whose grids agree to within a few percent
+ * are one species on a phone, whatever their parameters say, and the pair is a
+ * failure rather than a note.
+ */
+const PHONE_W = 390;
+const PHONE_H = 844;
+const GRID_W = 18;
+const GRID_H = 26;
+const SAME_FLOWER = 0.96;
+// the same rose, wide open: the one pair that is meant to match
+const SAME_ON_PURPOSE = new Set(['openrose|rose', 'rose|openrose']);
+
+function inkGrid(data, spec) {
+  const subject = { ...frameFor(data), ...(spec.subject || {}) };
+  const camera = new THREE.PerspectiveCamera(38, PHONE_W / PHONE_H, 0.1, 200);
+  const target = new THREE.Vector3(0, subject.centerY, 0);
+  camera.position.set(0, 1.42, 2.05);
+  const dir = camera.position.clone().sub(target).normalize();
+  camera.position.copy(target).addScaledVector(dir, fitDistance(camera, subject, dir));
+  const pitch = spec.view && spec.view.pitch;
+  if (typeof pitch === 'number') {
+    const p = (pitch * Math.PI) / 180;
+    camera.position.copy(target).add(new THREE.Vector3(0, Math.sin(p), Math.cos(p)).multiplyScalar(camera.position.distanceTo(target)));
+  }
+  camera.lookAt(target);
+  camera.updateMatrixWorld(true);
+
+  const grid = new Float32Array(GRID_W * GRID_H);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < data.count; i++) {
+    v.set(data.pos[i * 3], data.pos[i * 3 + 1], data.pos[i * 3 + 2]).project(camera);
+    const px = (v.x * 0.5 + 0.5) * PHONE_W;
+    const py = (1 - (v.y * 0.5 + 0.5)) * PHONE_H;
+    if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
+    if (px < 0 || px >= PHONE_W || py < 0 || py >= PHONE_H) continue;
+    const gx = Math.min(GRID_W - 1, Math.floor((px / PHONE_W) * GRID_W));
+    const gy = Math.min(GRID_H - 1, Math.floor((py / PHONE_H) * GRID_H));
+    grid[gy * GRID_W + gx] += data.scale[i] * data.scale[i];
+  }
+  return grid;
+}
+
+function alike(a, b) {
+  let dot = 0;
+  let na = 0;
+  let nb = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    na += a[i] * a[i];
+    nb += b[i] * b[i];
+  }
+  return dot / (Math.sqrt(na * nb) || 1);
+}
+
+const grids = new Map();
+const tooAlike = [];
+
 const silhouettes = new Map();
 const builds = [];
 
@@ -106,6 +171,16 @@ for (const entry of SPECIES) {
     if (silhouettes.has(sil)) report.failed.push({ id: entry.id, error: `same silhouette as ${silhouettes.get(sil)}` });
     else silhouettes.set(sil, entry.id);
 
+    const grid = inkGrid(data, flower);
+    for (const [otherId, otherGrid] of grids) {
+      const score = alike(grid, otherGrid);
+      if (score > SAME_FLOWER && !SAME_ON_PURPOSE.has(`${entry.id}|${otherId}`)) {
+        tooAlike.push({ pair: `${entry.id} ~ ${otherId}`, score: Math.round(score * 1000) / 1000 });
+        report.failed.push({ id: entry.id, error: `reads the same as ${otherId} at 390 (${score.toFixed(3)})` });
+      }
+    }
+    grids.set(entry.id, grid);
+
     builds.push({ id: entry.id, arch: entry.arch, cards: data.count, print });
     report.ok++;
   } catch (error) {
@@ -114,6 +189,8 @@ for (const entry of SPECIES) {
 }
 
 report.checks.silhouettes = { unique: silhouettes.size, of: SPECIES.length };
+tooAlike.sort((a, b) => b.score - a.score);
+report.checks.tooAlike = tooAlike;
 report.checks.cards = {
   min: Math.min(...builds.map((b) => b.cards)),
   max: Math.max(...builds.map((b) => b.cards)),

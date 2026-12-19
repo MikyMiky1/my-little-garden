@@ -80,9 +80,11 @@ export const A1 = (s, sp, ctx) => {
     ring(s, sp, ctx, {
       count: countOf(sp, rng),
       base: [top[0], top[1] + (face === 'cone' ? discR * 0.5 : 0), top[2]],
-      tilt: (1.3 + outer * 0.2) * (1 + (sp.s.reflex || 0) * 0.3),
+      // reflex pushes the rays past flat and down behind the head, which is the
+      // outline of a black-eyed susan; without it the ring lies out flat
+      tilt: 1.26 + outer * 0.14 + (sp.s.reflex || 0) * 1.7,
       length: discR * (1.4 + outer * 0.7) * sp.s.rayLen,
-      width: (0.07 + outer * 0.03) * k,
+      width: (0.07 + outer * 0.03) * k * (sp.s.rayWidth || 1),
       start: 0.42 + L * 0.05,
       phase: L * 0.5,
       size: 0.017,

@@ -63,10 +63,10 @@ export const SPECIES = [
   {
     id: 'gerbera', name: 'Gerbera', arch: 'A1', palette: 'coral',
     bloom: 'single', stage: 'open', scale: [0.7, 0.9], height: 0.72,
-    petal: { shape: 'linear', count: [14, 18], layers: 2, curl: 0.26, twist: 0.14 },
-    centre: { type: 'disc', size: 0.14 },
+    petal: { shape: 'linear', count: [26, 32], layers: 2, curl: 0.2, twist: 0.16 },
+    centre: { type: 'disc', size: 0.1 },
     stem: { form: 'erect', leaves: 0, leaf: 'blade' },
-    s: { rayRings: 2, discForm: 'flat', rayLen: 1.15, nod: 0.08 },
+    s: { rayRings: 2, discForm: 'flat', rayLen: 1.45, nod: 0.08, rayWidth: 0.6 },
   },
   {
     id: 'echinacea', name: 'Purple Coneflower', arch: 'A1', palette: 'blush',
@@ -79,10 +79,10 @@ export const SPECIES = [
   {
     id: 'rudbeckia', name: 'Black-eyed Susan', arch: 'A1', palette: 'amber',
     bloom: 'single', stage: 'open', scale: [0.75, 0.95], height: 0.9,
-    petal: { shape: 'lance', count: [10, 12], layers: 2, curl: 0.3, twist: 0.12 },
-    centre: { type: 'dome', size: 0.15 },
+    petal: { shape: 'lance', count: [12, 14], layers: 1, curl: 0.24, twist: 0.06 },
+    centre: { type: 'cone', size: 0.2 },
     stem: { form: 'erect', leaves: 3, leaf: 'blade' },
-    s: { rayRings: 2, discForm: 'dome', rayLen: 1.0, nod: 0.2, reflex: 0.3 },
+    s: { rayRings: 1, discForm: 'cone', rayLen: 1.15, nod: 0.2, reflex: 0.62, rayWidth: 1.15 },
   },
 
   /* ------------------------------------------- A2 spherical filament puff (4) */
@@ -588,10 +588,10 @@ export const SPECIES = [
   {
     id: 'chrysanthemum', name: 'Chrysanthemum', arch: 'A17', palette: 'amber',
     bloom: 'single', stage: 'open', scale: [0.7, 0.9], height: 0.7,
-    petal: { shape: 'spatulate', count: [22, 26], layers: 5, curl: 0.5, twist: 0.08 },
-    centre: { type: 'none', size: 0 },
+    petal: { shape: 'spatulate', count: [30, 34], layers: 4, curl: 0.34, twist: 0.1 },
+    centre: { type: 'cluster', size: 0.05 },
     stem: { form: 'erect', leaves: 3, leaf: 'blade' },
-    s: { petalTip: 'spatulate', ball: 1.0, innerClose: true },
+    s: { petalTip: 'spatulate', ball: 0.45, innerClose: false },
   },
   {
     id: 'dahlia', name: 'Dahlia', arch: 'A17', palette: 'coral',
@@ -604,10 +604,10 @@ export const SPECIES = [
   {
     id: 'ranunculus', name: 'Ranunculus', arch: 'A17', palette: 'butter',
     bloom: 'single', stage: 'open', scale: [0.55, 0.75], height: 0.55,
-    petal: { shape: 'orbicular', count: [18, 21], layers: 5, curl: 0.5, twist: 0.06 },
+    petal: { shape: 'orbicular', count: [13, 16], layers: 6, curl: 0.62, twist: 0.04 },
     centre: { type: 'cluster', size: 0.03 },
     stem: { form: 'erect', leaves: 2, leaf: 'blade' },
-    s: { petalTip: 'round', ball: 0.95, innerClose: true },
+    s: { petalTip: 'round', ball: 1.0, innerClose: true },
   },
   {
     id: 'carnation', name: 'Carnation', arch: 'A17', palette: 'blush',
