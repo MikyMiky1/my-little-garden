@@ -59,7 +59,7 @@ export default {
       size: 0.055,
       sides: 3,
       taper: (t) => 1 - t * 0.55,
-      color: (t) => mix('#2a1810', '#4a2c1c', 0.4 + t * 0.3),
+      color: (t) => mix('#5c3a24', '#8a5a38', 0.4 + t * 0.4),
       start: 0.16,
       span: 0.22,
       m: 1,
@@ -72,7 +72,7 @@ export default {
         steps: Math.round(12 * q),
         size: 0.022,
         sides: 2,
-        color: () => mix('#3a2415', '#55341f', 0.5),
+        color: () => mix('#6b452c', '#9a6a44', 0.5),
         start: 0.2 + k * 0.02,
         span: 0.14,
         m: 1,
@@ -93,7 +93,7 @@ export default {
         const sn = Math.sin(ang);
 
         s.sheet({
-          size: 0.012,
+          size: 0.017,
           u: [0, 1],
           v: [0.06, 1],
           surface: (u, v) => {

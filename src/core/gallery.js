@@ -112,7 +112,28 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     state.running = !reducedMotion;
     pivot.rotation.set(0, 0, 0);
 
-    engine.setSubject(spec.subject || {});
+    // frame the flower from what it actually built, so no flower has to guess
+    // its own size and none of them end up as a postage stamp in the middle
+    let minY = Infinity;
+    let maxY = -Infinity;
+    let maxR = 0;
+    for (let i = 0; i < data.count; i++) {
+      const x = data.pos[i * 3];
+      const y = data.pos[i * 3 + 1];
+      const z = data.pos[i * 3 + 2];
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+      const r = Math.hypot(x, z);
+      if (r > maxR) maxR = r;
+    }
+    const framed = data.count
+      ? {
+          halfHeight: Math.max(0.12, (maxY - minY) / 2) * 1.08,
+          halfWidth: Math.max(0.12, maxR) * 1.12,
+          centerY: (maxY + minY) / 2,
+        }
+      : {};
+    engine.setSubject({ ...framed, ...(spec.subject || {}) });
     engine.setMood(spec.mood || {});
 
     hud.setFlower(spec, indexOf(key));

@@ -109,10 +109,10 @@ export default {
           n: head([0, 0, 1]),
         };
       },
-      color: (t) => ramp(['#2b1408', '#6d3b12', '#c98a2e', '#f2c153'], Math.pow(t, 0.6)),
+      color: (t) => ramp(['#7a4415', '#c07a24', '#f0b03c', '#ffe08a'], Math.pow(t, 0.55)),
       start: 0.38,
       span: 0.3,
-      shade: (t) => 0.55 + 0.45 * t,
+      shade: (t) => 0.75 + 0.35 * t,
     });
 
     /* rays: two rings, the outer one longer and darker */
@@ -134,7 +134,7 @@ export default {
           v: [0, 1],
           surface: (u, v) => {
             const r = ring.inner + v * (ring.outer - ring.inner);
-            const wid = ring.width * Math.sin(Math.PI * Math.pow(v, 0.55)) + 0.006;
+            const wid = ring.width * (0.35 + 0.65 * Math.sin(Math.PI * Math.pow(v, 0.5))) * (1 - 0.45 * Math.pow(v, 3)) + 0.01;
             const across = (u * 2 - 1) * wid;
             const lift = -0.05 * v * v * (1 + tiltOut) + 0.02 * Math.sin(Math.PI * v);
             return { p: add(HEAD, head([across * c - r * sn, across * sn + r * c, lift])) };

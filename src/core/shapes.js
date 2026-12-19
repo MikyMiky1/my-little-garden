@@ -312,16 +312,14 @@ export function sculpt(builder = new CardBuilder(), { rnd = mulberry32(1), atlas
       m,
       from,
       surface: (u, v) => {
-        const p = point(u, v);
-        const du = sub(point(Math.min(1, u + 0.02), v), point(Math.max(0, u - 0.02), v));
-        const dv = sub(point(u, Math.min(1, v + 0.02)), point(u, Math.max(0.02, v - 0.02)));
-        let n = norm(cross(du, dv));
-        // twist about the blade's own axis
+        // a leaf is a flat thing: its cards all face the same way and only the
+        // twist turns them, so the strip reads as one surface instead of a mess
+        let n = face;
         if (twist) {
           const a = twist * v;
-          n = add(mul(n, Math.cos(a)), mul(norm(cross(up, n)), Math.sin(a)));
+          n = add(mul(face, Math.cos(a)), mul(side, Math.sin(a)));
         }
-        return { p, n, up };
+        return { p: point(u, v), n, up };
       },
     });
   }

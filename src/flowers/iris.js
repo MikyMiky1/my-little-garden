@@ -84,7 +84,7 @@ export default {
       const sn = Math.sin(ang);
 
       s.sheet({
-        size: 0.024,
+        size: 0.019,
         u: [0, 1],
         v: [0, 1],
         surface: (u, v) => {
@@ -134,7 +134,7 @@ export default {
       const sn = Math.sin(ang);
 
       s.sheet({
-        size: 0.022,
+        size: 0.017,
         u: [0, 1],
         v: [0, 1],
         surface: (u, v) => {

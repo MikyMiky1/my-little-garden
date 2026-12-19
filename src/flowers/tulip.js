@@ -87,7 +87,7 @@ export default {
         const base = (i / ring.count) * TAU + ring.phase;
 
         s.sheet({
-          size: 0.024,
+          size: 0.018,
           u: [0, 1],
           v: [0, 1],
           surface: (u, v) => {
