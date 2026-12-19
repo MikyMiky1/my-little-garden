@@ -119,6 +119,16 @@ it is the smallest size at which a whole cell is still legible on a 390px
 screen when the camera is close enough to read it; anything smaller turns into
 texture rather than words.
 
+That texture has one failure mode worth naming. A card small enough to be
+sampled from the mip chain shows its cell's mean ink, and a cell inked heavily
+enough fills the whole quad: the card stops being a sentence and becomes a flat
+plate of its own colour in the middle of a petal. A card in that state is not
+drawn. The atlas measures each cell's mean ink as it is built, and the vertex
+shader drops a card whose cell is inked more than twice as heavily as an average
+one while the card is under 12px tall on screen. The gap it leaves is the size
+of a card, and the rest of the petal reads as texture around it; drawing it
+would leave a grey slab instead.
+
 ## Kept on the device, or not at all
 
 Words are stored in `localStorage` under one key, on that device and in that
@@ -163,7 +173,7 @@ so a pitched species does not zoom in on a flat subject.
 
 ## Cost
 
-About 262,000 cards across the seventy-seven catalog species, between roughly
+About 276,000 cards across the seventy-seven catalog species, between roughly
 500 and 14,000 in a single flower. `tests/smoke.html` prints the exact count
 for every species. Every flower is one draw call and one atlas. Quality steps down on a slow frame by lowering the pixel ratio, and
 the cards coarsen with it.

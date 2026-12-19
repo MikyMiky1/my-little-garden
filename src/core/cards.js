@@ -22,6 +22,21 @@ export const CELL_W = 384; // atlas cell, px
  */
 export const MIN_TEXT_PX = 24;
 export const CELL_H = 96; // 4:1, so every card is a wide strip
+
+/**
+ * When a card is too small to show its sentence, it shows its cell's mean ink
+ * instead. On a cell inked more than twice as heavily as an average one (the
+ * atlas averages about 0.15) that mean is solid enough that every fragment
+ * passes the discard test and the card renders as a flat plate: a grey slab in
+ * the middle of a petal, which is the one thing this whole catalogue must not
+ * do. A card in that state is dropped rather than drawn.
+ *
+ * The size is where a card is small enough that the mip chain has taken over
+ * from the glyphs: at 12px tall a 96px cell is drawn at an eighth of its own
+ * height, so what is left is an average, not letters.
+ */
+export const PLATE_COVER = 0.3;
+export const PLATE_PX = 12;
 const COLS = 8;
 const PAD = 14;
 
@@ -166,6 +181,52 @@ export function buildAtlas(phrases, { marks = MARKS } = {}) {
   texture.anisotropy = 2;
   texture.needsUpdate = true;
 
+  /**
+   * How much of a cell is ink, 0..1.
+   *
+   * A card far enough away is sampled from the atlas mip chain, and what comes
+   * back is roughly the cell's mean ink. When that mean is heavy the whole quad
+   * passes the discard test and the card stops being a sentence and becomes a
+   * flat plate of its own colour, which is the one thing a card must never do.
+   * Knowing the mean lets the shader refuse those cards instead of drawing them.
+   * Measured off a quarter-size copy: a mean does not need more, and it is cheap
+   * enough to redo one cell when someone's own words replace a phrase.
+   */
+  const measure = document.createElement('canvas');
+  measure.width = Math.floor(canvas.width / 4);
+  measure.height = Math.floor(canvas.height / 4);
+  const mctx = measure.getContext('2d', { willReadFrequently: true });
+  const mw = Math.floor(measure.width / COLS);
+  const mh = Math.floor(measure.height / rows);
+  const cover = new Float32Array(total);
+
+  // one readback for the whole atlas, then a mean per cell
+  function measureAll() {
+    mctx.clearRect(0, 0, measure.width, measure.height);
+    mctx.drawImage(canvas, 0, 0, measure.width, measure.height);
+    const px = mctx.getImageData(0, 0, measure.width, measure.height).data;
+    for (let i = 0; i < total; i++) {
+      const x0 = (i % COLS) * mw;
+      const y0 = Math.floor(i / COLS) * mh;
+      let sum = 0;
+      for (let y = 0; y < mh; y++) {
+        let k = ((y0 + y) * measure.width + x0) * 4 + 3;
+        for (let x = 0; x < mw; x++, k += 4) sum += px[k];
+      }
+      cover[i] = sum / (mw * mh) / 255;
+    }
+  }
+  function measureOne(index) {
+    const [cx, cy] = cellOrigin(index);
+    mctx.clearRect(0, 0, mw, mh);
+    mctx.drawImage(canvas, cx, cy, CELL_W, CELL_H, 0, 0, mw, mh);
+    const px = mctx.getImageData(0, 0, mw, mh).data;
+    let sum = 0;
+    for (let k = 3; k < px.length; k += 4) sum += px[k];
+    cover[index] = sum / (px.length / 4) / 255;
+  }
+  measureAll();
+
   const cells = [];
   for (let i = 0; i < total; i++) {
     cells.push({
@@ -180,6 +241,7 @@ export function buildAtlas(phrases, { marks = MARKS } = {}) {
     texture,
     cells,
     canvas,
+    cover,
     phrases,
     marks: marksIndex,
     /**
@@ -190,6 +252,7 @@ export function buildAtlas(phrases, { marks = MARKS } = {}) {
     redraw(index, text) {
       if (index < 0 || index >= phrases.length) return false;
       drawText(index, text);
+      measureOne(index);
       texture.needsUpdate = true;
       return true;
     },
@@ -548,12 +611,13 @@ const vertexShader = /* glsl */ `
   attribute float aArc;
   attribute float aMode;
   attribute vec2 aUv;
-  attribute vec2 aUvScale;
+  attribute float aCover;
 
   uniform float uProgress;
   uniform float uAssemble;
   uniform float uTime;
   uniform float uCardAspect;
+  uniform vec2 uCell;
   uniform vec3 uLight;
   uniform float uRim;
   uniform float uKeyLow;
@@ -561,6 +625,8 @@ const vertexShader = /* glsl */ `
   uniform float uFogFar;
   uniform float uWind;
   uniform float uSway;
+  uniform float uPlateCover;
+  uniform float uPlatePx;
 
   varying vec2 vUv;
   varying vec3 vColor;
@@ -631,7 +697,7 @@ const vertexShader = /* glsl */ `
     // cheap occlusion: cards low in the cup sit in their own shadow
     float ao = 0.42 + 0.58 * smoothstep(-0.10, 0.40, p.y);
 
-    vUv = aUv + uv * aUvScale;
+    vUv = aUv + uv * uCell;
     vColor = aColor.rgb * aColor.a * shade * shimmer * ao * (0.35 + 0.65 * appear);
 
     vec4 mv = modelViewMatrix * vec4(world, 1.0);
@@ -641,7 +707,15 @@ const vertexShader = /* glsl */ `
     // small cards get their alpha lifted so a distant petal stays a surface
     float ndcH = (s / uCardAspect) * projectionMatrix[1][1] / max(-mv.z, 0.0001);
     vPx = clamp(ndcH * 0.5 * 900.0 / 14.0, 0.0, 1.0);
-    gl_Position = projectionMatrix * mv;
+    // A card this small is sampled from the mip chain, so what it shows is its
+    // cell's mean ink. On a densely inked cell that mean clears the discard test
+    // everywhere, and the card stops being a sentence: it becomes a flat plate of
+    // its own colour in the middle of a petal. Such a card has nothing to show, so
+    // it is dropped rather than drawn as a placeholder. Sparse cells are left
+    // alone: their mean is low, the gaps survive, and they keep reading as words.
+    float cardPx = vPx * 14.0;
+    bool plate = aCover > uPlateCover && cardPx < uPlatePx;
+    gl_Position = plate ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
   }
 `;
 
@@ -688,6 +762,10 @@ export function createField(data, atlas, options = {}) {
   geo.setAttribute('aArc', inst(data.arc, 1));
   geo.setAttribute('aMode', inst(data.mode, 1));
   geo.setAttribute('aPhrase', inst(new Float32Array(data.phrase), 1));
+  const cover = new Float32Array(data.count);
+  for (let i = 0; i < data.count; i++) {
+    cover[i] = atlas.cover ? atlas.cover[data.phrase[i] % atlas.cover.length] || 0 : 0;
+  }
 
   const uv = new Float32Array(data.count * 2);
   const uvScale = new Float32Array(data.count * 2);
@@ -699,15 +777,19 @@ export function createField(data, atlas, options = {}) {
     uvScale[i * 2 + 1] = cell.sv;
   }
   geo.setAttribute('aUv', inst(uv, 2));
-  geo.setAttribute('aUvScale', inst(uvScale, 2));
+  geo.setAttribute('aCover', inst(cover, 1));
 
   const material = new THREE.ShaderMaterial({
     uniforms: {
       uMap: { value: atlas.texture },
+      uLodBias: { value: Number(new URLSearchParams(location.search).get('lb') ?? 0) },
       uProgress: { value: 0 },
       uAssemble: { value: 0 },
       uTime: { value: 0 },
       uCardAspect: { value: CELL_W / CELL_H },
+      uCell: { value: new THREE.Vector2(atlas.cells[0]?.su ?? CELL_W / 512, atlas.cells[0]?.sv ?? CELL_H / 512) },
+    uPlateCover: { value: PLATE_COVER },
+    uPlatePx: { value: PLATE_PX },
       uLight: { value: options.light ?? new THREE.Vector3(0.35, 0.72, 0.6).normalize() },
       uRim: { value: options.rim ?? 0.22 },
       uKeyLow: { value: options.keyLow ?? 0.34 },
