@@ -10,7 +10,7 @@ const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
 export const clock = (s) => `${pad(Math.floor(s / 60))}:${pad(Math.floor(s % 60))}`;
 
-export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onReplay }) {
+export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onReplay, onStep, onBloom, onSpeed }) {
   const el = {
     name: $('flower-name'),
     sub: $('flower-sub'),
@@ -34,6 +34,12 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
     boot: $('boot'),
     prev: $('prev'),
     next: $('next'),
+    stepBack: $('step-back'),
+    stepFwd: $('step-fwd'),
+    bloom: $('bloom'),
+    slower: $('slower'),
+    faster: $('faster'),
+    speed: $('speed'),
   };
 
   el.total.textContent = pad(flowers.length);
@@ -95,6 +101,11 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
   el.prev.addEventListener('click', onPrev);
   el.next.addEventListener('click', onNext);
   el.play.addEventListener('click', onTogglePlay);
+  el.stepBack.addEventListener('click', () => onStep && onStep(-1));
+  el.stepFwd.addEventListener('click', () => onStep && onStep(1));
+  el.bloom.addEventListener('click', () => onBloom && onBloom());
+  el.slower.addEventListener('click', () => onSpeed && onSpeed(-1));
+  el.faster.addEventListener('click', () => onSpeed && onSpeed(1));
 
   let lastCount = -1;
   let lastLanguages = -1;
@@ -157,6 +168,16 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
 
     setQuote(on) {
       el.quote.classList.toggle('is-in', on);
+    },
+
+    /** Which bloom of how many this flower is performing. */
+    setBloom(name, index, total) {
+      el.bloom.textContent = name;
+      el.bloom.setAttribute('aria-label', `Bloom ${index + 1} of ${total}: ${name}. Play the next one.`);
+    },
+
+    setSpeed(speed) {
+      el.speed.textContent = `${speed % 1 === 0 ? speed : speed.toFixed(1)}\u00d7`;
     },
 
     setPlaying(playing) {

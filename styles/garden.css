@@ -536,3 +536,67 @@ body.is-swapping .app {
     max-height: min(80vh, 720px);
   }
 }
+
+/* transport: two flowers, then two steps through the bloom, then the bloom
+   itself, then speed. On a phone this row has to hold seven targets, so the
+   step buttons keep their arrow glyphs and lose the rest. */
+.transport__gap {
+  width: 10px;
+}
+
+.bloom {
+  text-transform: none !important;
+  letter-spacing: 0.04em !important;
+  font-size: 10px !important;
+  min-width: 66px;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--accent) !important;
+  border-color: color-mix(in srgb, var(--accent) 34%, transparent) !important;
+}
+
+.speed {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.speed__value {
+  min-width: 30px;
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 480px) {
+  /* the row has seven targets on a phone; the clock is the one thing the bar
+     above it already shows */
+  .time {
+    display: none;
+  }
+  .deck__row {
+    gap: 4px;
+  }
+}
+
+@media (max-width: 430px) {
+  .transport {
+    gap: 2px;
+  }
+  .transport__gap {
+    display: none;
+  }
+  .bloom {
+    min-width: 0;
+    max-width: 58px;
+    padding: 6px 6px !important;
+  }
+  .speed__value {
+    min-width: 24px;
+    font-size: 9px;
+  }
+}

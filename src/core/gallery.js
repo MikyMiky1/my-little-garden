@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildAtlas, createField } from './cards.js';
+import { applyBloom, pickVariant, BLOOM_VARIANTS } from './bloom.js';
 import { mulberry32 } from './math.js';
 
 /**
@@ -22,7 +23,7 @@ const upperBound = (sorted, value) => {
   return lo;
 };
 
-export function createGarden({ engine, hud, registry, order, reducedMotion = false }) {
+export function createGarden({ engine, hud, registry, order, reducedMotion = false, bloom = 0 }) {
   const pivot = new THREE.Group();
   engine.scene.add(pivot);
 
@@ -37,6 +38,9 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     phraseEnds: null,
     loading: false,
     token: 0,
+    // how fast the performance runs, and which bloom of the set is playing
+    speed: 1,
+    bloom: bloom | 0,
   };
 
   /** How much detail a device can carry. Phones get fewer cards, not worse ones. */
@@ -91,6 +95,13 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
       phrases,
     });
 
+    // the same flower performs differently on each load: the variant is picked
+    // from the seed, and the transport can walk to the next one
+    const variantIndex = (Math.abs(Math.floor(spec.seed ?? 1)) + state.bloom) % BLOOM_VARIANTS.length;
+    const variant = BLOOM_VARIANTS[variantIndex];
+    applyBloom(data, variant);
+    spec.bloom = variant;
+
     dispose();
     state.id = key;
     state.spec = spec;
@@ -137,6 +148,8 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     engine.setMood(spec.mood || {});
 
     hud.setFlower(spec, indexOf(key));
+    hud.setBloom ? hud.setBloom(variant, variantIndex, BLOOM_VARIANTS.length) : null;
+    hud.setSpeed ? hud.setSpeed(state.speed) : null;
     hud.setTotals(data.count, phrases.length);
     hud.setCounts(0, 0);
     hud.setPlaying(state.running);
@@ -184,7 +197,7 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     previous = now;
 
     if (state.spec && state.mesh) {
-      if (state.running) state.elapsed += dt;
+      if (state.running) state.elapsed += dt * state.speed;
 
       const spec = state.spec;
       const progress = Math.min(1, state.elapsed / spec.duration);
@@ -221,7 +234,37 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     }
   }
 
+  /** Walk to the next (or previous) bloom of the same flower. */
+  function cycleBloom(dir = 1) {
+    state.bloom = (state.bloom + dir + BLOOM_VARIANTS.length) % BLOOM_VARIANTS.length;
+    const id = state.id;
+    state.id = null; // force a rebuild rather than a replay
+    plant(id);
+  }
+
+  /** Move through the performance by hand. */
+  function stepBy(part = 1) {
+    if (!state.spec) return;
+    state.running = false;
+    state.elapsed = Math.max(0, Math.min(state.spec.duration, state.elapsed + part * state.spec.duration * 0.08));
+    hud.setPlaying(false);
+  }
+
+  const SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3];
+
+  /** Slower or faster, in steps of the list above. */
+  function nudgeSpeed(dir) {
+    const at = SPEEDS.indexOf(state.speed);
+    const next = SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, (at < 0 ? 3 : at) + dir))];
+    state.speed = next;
+    hud.setSpeed ? hud.setSpeed(next) : null;
+    return next;
+  }
+
   return {
+    cycleBloom,
+    stepBy,
+    nudgeSpeed,
     plant,
     select,
     step,

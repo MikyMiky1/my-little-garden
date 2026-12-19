@@ -70,6 +70,15 @@
         <button id="prev" type="button" aria-label="Previous flower">&#8592;</button>
         <button id="play" type="button" class="play" data-state="playing" aria-label="Pause">pause</button>
         <button id="next" type="button" aria-label="Next flower">&#8594;</button>
+        <span class="transport__gap" aria-hidden="true"></span>
+        <button id="step-back" type="button" aria-label="Step back through the bloom">&#8249;</button>
+        <button id="step-fwd" type="button" aria-label="Step forward through the bloom">&#8250;</button>
+        <button id="bloom" type="button" class="bloom" aria-label="Play the next bloom">bloom</button>
+        <span class="speed" role="group" aria-label="Speed">
+          <button id="slower" type="button" aria-label="Slower">&#8722;</button>
+          <span id="speed" class="speed__value">1&times;</span>
+          <button id="faster" type="button" aria-label="Faster">+</button>
+        </span>
       </div>
       <span class="time"><span id="time">00:00</span><span class="time__sep">/</span><span id="time-total">00:24</span></span>
     </div>

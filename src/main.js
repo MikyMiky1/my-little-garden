@@ -23,9 +23,15 @@ const hud = createHud({
   onNext: () => garden.step(1),
   onTogglePlay: () => garden.togglePlay(),
   onReplay: () => garden.replay(),
+  onStep: (dir) => garden.stepBy(dir),
+  onBloom: () => garden.cycleBloom(1),
+  onSpeed: (dir) => garden.nudgeSpeed(dir),
 });
 
-garden = createGarden({ engine, hud, registry: REGISTRY, order: ORDER, reducedMotion });
+// ?bloom=3 starts on that bloom of the set, the same way ?t= starts mid-performance
+const startBloom = Number(new URLSearchParams(location.search).get('bloom')) || 0;
+
+garden = createGarden({ engine, hud, registry: REGISTRY, order: ORDER, reducedMotion, bloom: startBloom });
 
 /* --------------------------------------------------------------- routing */
 
@@ -60,6 +66,22 @@ window.addEventListener('keydown', (event) => {
     case 'r':
     case 'R':
       garden.replay();
+      break;
+    case 'b':
+    case 'B':
+      garden.cycleBloom(1);
+      break;
+    case ',':
+      garden.stepBy(-1);
+      break;
+    case '.':
+      garden.stepBy(1);
+      break;
+    case '[':
+      garden.nudgeSpeed(-1);
+      break;
+    case ']':
+      garden.nudgeSpeed(1);
       break;
     case 'g':
     case 'G':
