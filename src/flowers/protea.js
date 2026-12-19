@@ -78,9 +78,9 @@ export default {
       const radius = 0.06 + ring * 0.3;
       const rise = 0.34 * (1 - Math.pow(ring, 1.7));
       const base = [Math.cos(a) * radius, AT - 0.12 + rise, Math.sin(a) * radius];
-      const length = 0.1 + ring * 0.24;
-      const width = 0.035 + ring * 0.045;
-      const lean = 0.55 + ring * 0.5;
+      const length = 0.09 + ring * 0.13;
+      const width = 0.055 + ring * 0.05;
+      const lean = 0.3 + ring * 0.4;
 
       s.sheet({
         size: 0.014,

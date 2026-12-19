@@ -69,16 +69,16 @@ export default {
         s.dots({
           count: 1,
           mark: 'streak',
-          size: 0.05,
+          size: 0.028,
           at: () => ({
             p: [Math.cos(a) * radius, 0.02 + v * BODY * 1.05, Math.sin(a) * radius],
             n: [Math.cos(a), 0.2, Math.sin(a)],
             roll: 1.57,
           }),
-          color: () => mix('#d8e6b0', '#fffbe0', 0.5),
+          color: () => mix('#9fb47a', '#d8e6b0', 0.5),
           start: 0.26 + v * 0.1,
           span: 0.18,
-          shade: 0.9,
+          shade: 0.45,
         });
       }
     }

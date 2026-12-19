@@ -55,7 +55,7 @@ export default {
 
     /* the disc the arms come out of */
     s.sheet({
-      size: 0.026,
+      size: 0.03,
       u: [0, 1],
       v: [0, 1],
       surface: (u, v) => {
@@ -95,11 +95,11 @@ export default {
             tangent: [Math.cos(a), 1, Math.sin(a)],
           };
         },
-        steps: Math.round(9 * q) + 3,
-        size: 0.014,
-        sides: 1,
+        steps: Math.round(11 * q) + 4,
+        size: 0.03,
+        sides: 2,
         color: (t) =>
-          ramp(['#1f6b5c', '#3fbf9e', '#b8ffe8', '#fff6d8'], Math.pow(t, 0.8)),
+          ramp(['#2fae90', '#5fe0c0', '#ccfff2', '#fffbe8'], Math.pow(t, 0.7)),
         start: 0.4 + (i / arms) * 0.2,
         span: 0.22,
         shade: (t) => 0.7 + 0.4 * t,

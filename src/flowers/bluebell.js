@@ -81,7 +81,7 @@ export default {
       const t = 0.5 + i * 0.085;
       const hit = arch(t);
       const hang = norm([0.35 + i * 0.06, -1, 0.1]);
-      const at = [hit.p[0] + hang[0] * 0.09, hit.p[1] + hang[1] * 0.09, hit.p[2] + hang[2] * 0.09];
+      const at = [hit.p[0] + hang[0] * 0.13, hit.p[1] + hang[1] * 0.13, hit.p[2] + hang[2] * 0.13];
 
       /* the thread it hangs by */
       s.rope({
@@ -99,13 +99,13 @@ export default {
         const pa = (p / 6) * TAU;
 
         s.sheet({
-          size: 0.012,
+          size: 0.018,
           u: [0, 1],
           v: [0, 1],
           surface: (u, v) => {
             const a = pa + (u - 0.5) * 0.9;
-            const r = 0.016 + Math.pow(v, 2.2) * 0.075;
-            const y = -v * 0.1 + Math.pow(v, 4) * 0.03;
+            const r = 0.022 + Math.pow(v, 2.1) * 0.14;
+            const y = -v * 0.19 + Math.pow(v, 4) * 0.05;
             const across = 0;
             return {
               p: [
@@ -126,7 +126,7 @@ export default {
       s.dots({
         count: 3,
         mark: 'glow',
-        size: 0.05,
+        size: 0.075,
         at: () => ({ p: [at[0], at[1] - 0.075, at[2]] }),
         color: () => mix('#cfd0ff', '#ffffff', 0.5),
         start: 0.5 + i * 0.04,

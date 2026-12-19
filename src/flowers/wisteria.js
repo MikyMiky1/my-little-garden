@@ -85,17 +85,17 @@ export default {
         const hit = curve(t);
         const shrink = 1 - t * 0.55;
         const a = i * 2.39996 + raceme.spin;
-        const radius = 0.05 * shrink;
+        const radius = 0.062 * shrink;
         const at = [hit.p[0] + Math.cos(a) * radius, hit.p[1] - 0.02, hit.p[2] + Math.sin(a) * radius];
 
         for (let p = 0; p < 5; p++) {
           const pa = (p / 5) * TAU + a;
           s.sheet({
-            size: 0.008,
+            size: 0.013,
             u: [0, 1],
             v: [0, 1],
             surface: (u, v) => {
-              const wid = 0.014 * shrink * Math.sin(Math.PI * Math.pow(v, 0.6)) + 0.002;
+              const wid = 0.02 * shrink * Math.sin(Math.PI * Math.pow(v, 0.6)) + 0.003;
               const across = (u * 2 - 1) * wid;
               const out = 0.02 * shrink * v;
               return {

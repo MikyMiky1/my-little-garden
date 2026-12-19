@@ -99,8 +99,8 @@ export default {
           surface: (u, v) => {
             // a wide petal with a bite taken out of the tip
             const notch = 1 - 0.34 * Math.exp(-Math.pow((u - 0.5) / 0.16, 2)) * v * v;
-            const r = (0.03 + v * 0.19 * notch) * scale;
-            const wid = 0.1 * scale * Math.sin(Math.PI * Math.pow(v, 0.62));
+            const r = (0.04 + v * 0.26 * notch) * scale;
+            const wid = 0.13 * scale * Math.sin(Math.PI * Math.pow(v, 0.62));
             const across = (u * 2 - 1) * wid;
             const lift = 0.05 * v * v * scale;
             return { p: add(at, face([across * c - r * sn, across * sn + r * c, lift])) };

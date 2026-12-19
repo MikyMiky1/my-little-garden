@@ -93,12 +93,12 @@ export default {
         surface: (u, v) => {
           const a = ang + (u - 0.5) * 1.15;
           const r = 0.02 + v * 0.42;
-          const wid = 0.3 * Math.sin(Math.PI * Math.pow(v, 0.5)) + 0.01;
+          const wid = 0.24 * Math.sin(Math.PI * Math.pow(v, 0.45)) + 0.02;
           const across = (u * 2 - 1) * wid;
           // the creases: a slow wave across the petal and a faster one along it
           const crumple =
-            0.05 * Math.sin(u * Math.PI * 3.1 + i) * v +
-            0.03 * Math.sin(v * 8 + u * 5 + i * 2);
+            0.025 * Math.sin(u * Math.PI * 2.1 + i) * v +
+            0.012 * Math.sin(v * 6 + u * 4 + i * 2);
           return {
             p: [
               (across * Math.cos(a) - r * Math.sin(a)) * (1 + 0.05 * v),
