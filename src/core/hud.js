@@ -75,17 +75,38 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
     tiles.set(flower.id, tile);
   });
 
+  /**
+   * The panel is hidden with `inert`, which takes it out of the accessibility
+   * tree and out of the tab order together. `aria-hidden` alone is not enough:
+   * if focus is still inside when the panel closes, the browser refuses to hide
+   * a focused subtree and warns, and a keyboard user is left tabbing into a
+   * panel they cannot see. So focus moves out first, then the panel goes inert.
+   */
+  let gardenOpener = null;
+
   function openGarden() {
+    gardenOpener = document.activeElement instanceof HTMLElement ? document.activeElement : el.gardenToggle;
+    el.garden.removeAttribute('inert');
     el.garden.classList.add('is-open');
     el.garden.setAttribute('aria-hidden', 'false');
     el.gardenToggle.setAttribute('aria-expanded', 'true');
     const active = el.gardenGrid.querySelector('[aria-current="true"]');
     if (active) active.scrollIntoView({ block: 'center' });
+    // the panel is a dialog: focus goes into it, on the flower being shown
+    const first = active || el.gardenGrid.querySelector('button');
+    if (first) first.focus({ preventScroll: true });
   }
+
   function closeGarden() {
+    const inside = el.garden.contains(document.activeElement);
     el.garden.classList.remove('is-open');
-    el.garden.setAttribute('aria-hidden', 'true');
     el.gardenToggle.setAttribute('aria-expanded', 'false');
+    if (inside) {
+      const back = gardenOpener && document.contains(gardenOpener) ? gardenOpener : el.gardenToggle;
+      back.focus({ preventScroll: true });
+    }
+    el.garden.setAttribute('aria-hidden', 'true');
+    el.garden.setAttribute('inert', '');
   }
   el.gardenToggle.addEventListener('click', () => {
     if (el.garden.classList.contains('is-open')) closeGarden();
