@@ -1,5 +1,4 @@
-import { CardBuilder } from '../core/cards.js';
-import { sculpt } from '../core/shapes.js';
+import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand, clamp } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
 import { sample } from '../core/phrases.js';
@@ -15,7 +14,7 @@ import { sample } from '../core/phrases.js';
 const PH = sample(16);
 const AT = 0.92;
 
-export default {
+export default defineFlower({
   id: 'poppy',
   name: 'Poppy',
   subtitle: 'four petals and a dark heart',
@@ -34,9 +33,9 @@ export default {
   mood: { background: '#0a0405', bloomStrength: 0.6, bloomRadius: 0.58, bloomThreshold: 0.52 },
   field: { light: [0.45, 0.62, 0.6], rim: 0.3, keyLow: 0.34, wind: 0.014, sway: 0.007 },
 
-  build({ atlas, rng, quality }) {
-    const b = new CardBuilder();
-    const s = sculpt(b, { rnd: rng, atlas, phraseCount: PH.length, origin: [0, AT, 0], cardScale: quality.cardScale });
+  origin: [0, AT, 0],
+
+  sculpt(s, { quality, rng }) {
     const q = quality.ratio;
 
     /* hairy stem */
@@ -91,7 +90,7 @@ export default {
         u: [0, 1],
         v: [0.03, 1],
         surface: (u, v) => {
-          const a = ang + (u - 0.5) * 1.15;
+          const a = ang + (u - 0.5) * 0.86;
           const r = 0.02 + v * 0.42;
           const wid = 0.24 * Math.sin(Math.PI * Math.pow(v, 0.45)) + 0.02;
           const across = (u * 2 - 1) * wid;
@@ -149,6 +148,5 @@ export default {
       span: 0.18,
     });
 
-    return b.pack();
   },
-};
+});

@@ -1,5 +1,4 @@
-import { CardBuilder } from '../core/cards.js';
-import { sculpt } from '../core/shapes.js';
+import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
 import { sample } from '../core/phrases.js';
@@ -14,7 +13,7 @@ import { sample } from '../core/phrases.js';
 
 const PH = sample(12);
 
-export default {
+export default defineFlower({
   id: 'bluebell',
   name: 'Bluebell',
   subtitle: 'bells along an arching stem',
@@ -33,9 +32,9 @@ export default {
   mood: { background: '#04060c', bloomStrength: 0.74, bloomRadius: 0.64, bloomThreshold: 0.46 },
   field: { light: [0.35, 0.7, 0.65], rim: 0.3, keyLow: 0.44, wind: 0.013, sway: 0.007 },
 
-  build({ atlas, rng, quality }) {
-    const b = new CardBuilder();
-    const s = sculpt(b, { rnd: rng, atlas, phraseCount: PH.length, origin: [0, 0.9, 0], cardScale: quality.cardScale });
+  origin: [0, 0.9, 0],
+
+  sculpt(s, { quality, rng }) {
     const q = quality.ratio;
 
     /* the arch: up, then over */
@@ -77,8 +76,8 @@ export default {
     }
 
     /* six bells, hanging off one side of the arch */
-    for (let i = 0; i < 6; i++) {
-      const t = 0.5 + i * 0.085;
+    for (let i = 0; i < 8; i++) {
+      const t = 0.34 + i * 0.075;
       const hit = arch(t);
       const hang = norm([0.35 + i * 0.06, -1, 0.1]);
       const at = [hit.p[0] + hang[0] * 0.13, hit.p[1] + hang[1] * 0.13, hit.p[2] + hang[2] * 0.13];
@@ -104,7 +103,7 @@ export default {
           v: [0, 1],
           surface: (u, v) => {
             const a = pa + (u - 0.5) * 0.9;
-            const r = 0.022 + Math.pow(v, 2.1) * 0.14;
+            const r = 0.03 + Math.pow(v, 2.0) * 0.2;
             const y = -v * 0.19 + Math.pow(v, 4) * 0.05;
             const across = 0;
             return {
@@ -115,7 +114,7 @@ export default {
               ],
             };
           },
-          color: (u, v) => ramp(['#3b2f9e', '#6f5cff', '#a99cff', '#e2dcff'], 0.2 + v * 0.8),
+          color: (u, v) => ramp(['#5546c8', '#8f7bff', '#c9c0ff', '#f2eeff'], 0.2 + v * 0.8),
           start: 0.42 + i * 0.04,
           span: 0.2,
           shade: (u, v) => 0.65 + 0.35 * v,
@@ -135,6 +134,5 @@ export default {
       });
     }
 
-    return b.pack();
   },
-};
+});

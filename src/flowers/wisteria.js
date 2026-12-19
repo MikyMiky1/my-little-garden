@@ -1,5 +1,4 @@
-import { CardBuilder } from '../core/cards.js';
-import { sculpt } from '../core/shapes.js';
+import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
 import { sample } from '../core/phrases.js';
@@ -15,7 +14,7 @@ import { sample } from '../core/phrases.js';
 const PH = sample(14);
 const TOP = 1.16;
 
-export default {
+export default defineFlower({
   id: 'wisteria',
   name: 'Wisteria',
   subtitle: 'hanging in racemes',
@@ -34,9 +33,9 @@ export default {
   mood: { background: '#06050c', bloomStrength: 0.7, bloomRadius: 0.62, bloomThreshold: 0.48 },
   field: { light: [0.3, 0.72, 0.6], rim: 0.28, keyLow: 0.42, wind: 0.014, sway: 0.007 },
 
-  build({ atlas, rng, quality }) {
-    const b = new CardBuilder();
-    const s = sculpt(b, { rnd: rng, atlas, phraseCount: PH.length, origin: [0, TOP * 0.8, 0], cardScale: quality.cardScale });
+  origin: [0, TOP * 0.8, 0],
+
+  sculpt(s, { quality, rng }) {
     const q = quality.ratio;
 
     /* the vine it hangs from */
@@ -133,6 +132,5 @@ export default {
       });
     }
 
-    return b.pack();
   },
-};
+});

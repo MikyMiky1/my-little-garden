@@ -1,5 +1,4 @@
-import { CardBuilder } from '../core/cards.js';
-import { sculpt } from '../core/shapes.js';
+import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand, clamp } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
 import { sample } from '../core/phrases.js';
@@ -15,7 +14,7 @@ import { sample } from '../core/phrases.js';
 const PH = sample(16);
 const AT = 0.86;
 
-export default {
+export default defineFlower({
   id: 'protea',
   name: 'Protea',
   subtitle: 'a spiral of bracts',
@@ -34,9 +33,9 @@ export default {
   mood: { background: '#0a0507', bloomStrength: 0.56, bloomRadius: 0.55, bloomThreshold: 0.54 },
   field: { light: [0.4, 0.7, 0.55], rim: 0.24, keyLow: 0.4, wind: 0.006, sway: 0.003 },
 
-  build({ atlas, rng, quality }) {
-    const b = new CardBuilder();
-    const s = sculpt(b, { rnd: rng, atlas, phraseCount: PH.length, origin: [0, AT, 0], cardScale: quality.cardScale });
+  origin: [0, AT, 0],
+
+  sculpt(s, { quality, rng }) {
     const q = quality.ratio;
 
     /* a thick woody stem */
@@ -79,8 +78,8 @@ export default {
       const rise = 0.34 * (1 - Math.pow(ring, 1.7));
       const base = [Math.cos(a) * radius, AT - 0.12 + rise, Math.sin(a) * radius];
       const length = 0.09 + ring * 0.13;
-      const width = 0.055 + ring * 0.05;
-      const lean = 0.3 + ring * 0.4;
+      const width = 0.07 + ring * 0.06;
+      const lean = 0.16 + ring * 0.3;
 
       s.sheet({
         size: 0.014,
@@ -125,6 +124,5 @@ export default {
       span: 0.22,
     });
 
-    return b.pack();
   },
-};
+});

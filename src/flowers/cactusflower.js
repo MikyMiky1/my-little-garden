@@ -1,5 +1,4 @@
-import { CardBuilder } from '../core/cards.js';
-import { sculpt } from '../core/shapes.js';
+import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand, clamp } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
 import { sample } from '../core/phrases.js';
@@ -15,7 +14,7 @@ import { sample } from '../core/phrases.js';
 const PH = sample(12);
 const BODY = 0.44;
 
-export default {
+export default defineFlower({
   id: 'cactusflower',
   name: 'Cactus Flower',
   subtitle: 'spines first, then a crown',
@@ -34,9 +33,9 @@ export default {
   mood: { background: '#060806', bloomStrength: 0.62, bloomRadius: 0.58, bloomThreshold: 0.5 },
   field: { light: [0.45, 0.8, 0.45], rim: 0.24, keyLow: 0.4, wind: 0.005, sway: 0.003 },
 
-  build({ atlas, rng, quality }) {
-    const b = new CardBuilder();
-    const s = sculpt(b, { rnd: rng, atlas, phraseCount: PH.length, origin: [0, BODY, 0], cardScale: quality.cardScale });
+  origin: [0, BODY, 0],
+
+  sculpt(s, { quality, rng }) {
     const q = quality.ratio;
 
     /* the barrel: ribs running up a fat body */
@@ -132,6 +131,5 @@ export default {
       span: 0.2,
     });
 
-    return b.pack();
   },
-};
+});

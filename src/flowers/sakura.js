@@ -1,5 +1,4 @@
-import { CardBuilder } from '../core/cards.js';
-import { sculpt } from '../core/shapes.js';
+import { defineFlower } from '../core/flower.js';
 import { TAU, add, mul, norm, sub, basisFor, rand, clamp } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
 import { sample } from '../core/phrases.js';
@@ -24,7 +23,7 @@ const BLOSSOMS = [
   { at: [0.12, 1.34, 0.02], n: [0.05, 0.7, 0.7], size: 0.62, spin: 1.9 },
 ];
 
-export default {
+export default defineFlower({
   id: 'sakura',
   name: 'Cherry Blossom',
   subtitle: 'five notches, petals on the wind',
@@ -44,9 +43,9 @@ export default {
   mood: { background: '#0b0509', bloomStrength: 0.72, bloomRadius: 0.62, bloomThreshold: 0.5 },
   field: { light: [0.3, 0.7, 0.65], rim: 0.3, keyLow: 0.42, wind: 0.012, sway: 0.006 },
 
-  build({ atlas, rng, quality }) {
-    const b = new CardBuilder();
-    const s = sculpt(b, { rnd: rng, atlas, phraseCount: PH.length, origin: [0, 0.9, 0], cardScale: quality.cardScale });
+  origin: [0, 0.9, 0],
+
+  sculpt(s, { quality, rng }) {
     const q = quality.ratio;
 
     /* the limb: one curve, thick at the base and thinning out */
@@ -148,6 +147,5 @@ export default {
       shade: 0.8,
     });
 
-    return b.pack();
   },
-};
+});

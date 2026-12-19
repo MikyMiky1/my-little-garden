@@ -1,5 +1,4 @@
-import { CardBuilder } from '../core/cards.js';
-import { sculpt } from '../core/shapes.js';
+import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
 import { sample } from '../core/phrases.js';
@@ -16,7 +15,7 @@ import { sample } from '../core/phrases.js';
 const PH = sample(14);
 const AT = 0.44;
 
-export default {
+export default defineFlower({
   id: 'anemone',
   name: 'Anemone',
   subtitle: 'a hundred arms in the current',
@@ -35,9 +34,9 @@ export default {
   mood: { background: '#03080a', bloomStrength: 0.72, bloomRadius: 0.66, bloomThreshold: 0.46 },
   field: { light: [0.25, 0.75, 0.55], rim: 0.34, keyLow: 0.44, wind: 0.02, sway: 0.01 },
 
-  build({ atlas, rng, quality }) {
-    const b = new CardBuilder();
-    const s = sculpt(b, { rnd: rng, atlas, phraseCount: PH.length, origin: [0, AT, 0], cardScale: quality.cardScale });
+  origin: [0, AT, 0],
+
+  sculpt(s, { quality, rng }) {
     const q = quality.ratio;
 
     /* the foot and the column it sits on */
@@ -120,6 +119,5 @@ export default {
       shade: 0.6,
     });
 
-    return b.pack();
   },
-};
+});

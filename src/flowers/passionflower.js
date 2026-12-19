@@ -1,5 +1,4 @@
-import { CardBuilder } from '../core/cards.js';
-import { sculpt } from '../core/shapes.js';
+import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
 import { sample } from '../core/phrases.js';
@@ -15,7 +14,7 @@ import { sample } from '../core/phrases.js';
 const PH = sample(16);
 const AT = 0.9;
 
-export default {
+export default defineFlower({
   id: 'passionflower',
   name: 'Passionflower',
   subtitle: 'a crown of filaments',
@@ -34,9 +33,9 @@ export default {
   mood: { background: '#05050c', bloomStrength: 0.7, bloomRadius: 0.6, bloomThreshold: 0.48 },
   field: { light: [0.35, 0.65, 0.65], rim: 0.3, keyLow: 0.4, wind: 0.008, sway: 0.004 },
 
-  build({ atlas, rng, quality }) {
-    const b = new CardBuilder();
-    const s = sculpt(b, { rnd: rng, atlas, phraseCount: PH.length, origin: [0, AT, 0], cardScale: quality.cardScale });
+  origin: [0, AT, 0],
+
+  sculpt(s, { quality, rng }) {
     const q = quality.ratio;
 
     /* the vine it climbs on */
@@ -149,6 +148,5 @@ export default {
       m: 1,
     });
 
-    return b.pack();
   },
-};
+});

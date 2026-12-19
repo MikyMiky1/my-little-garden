@@ -1,5 +1,4 @@
-import { CardBuilder } from '../core/cards.js';
-import { sculpt } from '../core/shapes.js';
+import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
 import { sample } from '../core/phrases.js';
@@ -16,7 +15,7 @@ import { sample } from '../core/phrases.js';
 const PH = sample(12);
 const AT = [0, 0.86, 0];
 
-export default {
+export default defineFlower({
   id: 'birdofparadise',
   name: 'Bird of Paradise',
   subtitle: 'a crane, mid-step',
@@ -35,9 +34,9 @@ export default {
   mood: { background: '#07070a', bloomStrength: 0.55, bloomRadius: 0.5, bloomThreshold: 0.56 },
   field: { light: [0.5, 0.7, 0.55], rim: 0.2, keyLow: 0.36, wind: 0.01, sway: 0.005 },
 
-  build({ atlas, rng, quality }) {
-    const b = new CardBuilder();
-    const s = sculpt(b, { rnd: rng, atlas, phraseCount: PH.length, origin: AT, cardScale: quality.cardScale });
+  origin: AT,
+
+  sculpt(s, { quality, rng }) {
     const q = quality.ratio;
 
     /* the stalk */
@@ -148,6 +147,5 @@ export default {
       shade: 0.8,
     });
 
-    return b.pack();
   },
-};
+});

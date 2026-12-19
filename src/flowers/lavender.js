@@ -1,5 +1,4 @@
-import { CardBuilder } from '../core/cards.js';
-import { sculpt } from '../core/shapes.js';
+import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
 import { sample } from '../core/phrases.js';
@@ -15,7 +14,7 @@ import { sample } from '../core/phrases.js';
 const PH = sample(14);
 const TOP = 1.16;
 
-export default {
+export default defineFlower({
   id: 'lavender',
   name: 'Lavender',
   subtitle: 'a spire of small bells',
@@ -34,9 +33,9 @@ export default {
   mood: { background: '#06040c', bloomStrength: 0.66, bloomRadius: 0.6, bloomThreshold: 0.5 },
   field: { light: [0.35, 0.7, 0.6], rim: 0.26, keyLow: 0.4, wind: 0.011, sway: 0.006 },
 
-  build({ atlas, rng, quality }) {
-    const b = new CardBuilder();
-    const s = sculpt(b, { rnd: rng, atlas, phraseCount: PH.length, origin: [0, TOP * 0.7, 0], cardScale: quality.cardScale });
+  origin: [0, TOP * 0.7, 0],
+
+  sculpt(s, { quality, rng }) {
     const q = quality.ratio;
 
     /* three stems, the tall one in the middle */
@@ -134,6 +133,5 @@ export default {
       });
     }
 
-    return b.pack();
   },
-};
+});

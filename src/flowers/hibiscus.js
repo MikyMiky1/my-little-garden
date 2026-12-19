@@ -1,5 +1,4 @@
-import { CardBuilder } from '../core/cards.js';
-import { sculpt } from '../core/shapes.js';
+import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
 import { sample } from '../core/phrases.js';
@@ -15,7 +14,7 @@ import { sample } from '../core/phrases.js';
 const PH = sample(18);
 const AT = 0.92;
 
-export default {
+export default defineFlower({
   id: 'hibiscus',
   name: 'Hibiscus',
   subtitle: 'five wide petals, one long column',
@@ -34,9 +33,9 @@ export default {
   mood: { background: '#0a0407', bloomStrength: 0.62, bloomRadius: 0.6, bloomThreshold: 0.5 },
   field: { light: [0.4, 0.66, 0.6], rim: 0.26, keyLow: 0.38, wind: 0.01, sway: 0.005 },
 
-  build({ atlas, rng, quality }) {
-    const b = new CardBuilder();
-    const s = sculpt(b, { rnd: rng, atlas, phraseCount: PH.length, origin: [0, AT, 0], cardScale: quality.cardScale });
+  origin: [0, AT, 0],
+
+  sculpt(s, { quality, rng }) {
     const q = quality.ratio;
 
     s.rope({
@@ -140,6 +139,5 @@ export default {
       span: 0.18,
     });
 
-    return b.pack();
   },
-};
+});

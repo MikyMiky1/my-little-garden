@@ -1,5 +1,4 @@
-import { CardBuilder } from '../core/cards.js';
-import { sculpt } from '../core/shapes.js';
+import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
 import { sample } from '../core/phrases.js';
@@ -16,7 +15,7 @@ import { sample } from '../core/phrases.js';
 const PH = sample(16);
 const AT = [0, 0.88, 0.02];
 
-export default {
+export default defineFlower({
   id: 'orchid',
   name: 'Orchid',
   subtitle: 'one lip, two wings',
@@ -35,9 +34,9 @@ export default {
   mood: { background: '#0a040b', bloomStrength: 0.72, bloomRadius: 0.62, bloomThreshold: 0.48 },
   field: { light: [0.35, 0.6, 0.7], rim: 0.3, keyLow: 0.4, wind: 0.008, sway: 0.004 },
 
-  build({ atlas, rng, quality }) {
-    const b = new CardBuilder();
-    const s = sculpt(b, { rnd: rng, atlas, phraseCount: PH.length, origin: AT, cardScale: quality.cardScale });
+  origin: AT,
+
+  sculpt(s, { quality, rng }) {
     const q = quality.ratio;
 
     /* stem, with one bud still closed on it */
@@ -204,6 +203,5 @@ export default {
       span: 0.18,
     });
 
-    return b.pack();
   },
-};
+});

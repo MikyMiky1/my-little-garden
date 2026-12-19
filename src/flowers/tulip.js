@@ -1,5 +1,4 @@
-import { CardBuilder } from '../core/cards.js';
-import { sculpt } from '../core/shapes.js';
+import { defineFlower } from '../core/flower.js';
 import { TAU, add, mul, norm, rand, clamp } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
 import { sample } from '../core/phrases.js';
@@ -15,7 +14,7 @@ import { sample } from '../core/phrases.js';
 const PH = sample(16);
 const CUP_Y = 0.62;
 
-export default {
+export default defineFlower({
   id: 'tulip',
   name: 'Tulip',
   subtitle: 'a cup that opens at the top',
@@ -35,9 +34,9 @@ export default {
   mood: { background: '#0a0408', bloomStrength: 0.62, bloomRadius: 0.58, bloomThreshold: 0.52 },
   field: { light: [0.4, 0.65, 0.6], rim: 0.26, keyLow: 0.36, wind: 0.008, sway: 0.005 },
 
-  build({ atlas, rng, quality }) {
-    const b = new CardBuilder();
-    const s = sculpt(b, { rnd: rng, atlas, phraseCount: PH.length, origin: [0, CUP_Y, 0], cardScale: quality.cardScale });
+  origin: [0, CUP_Y, 0],
+
+  sculpt(s, { quality, rng }) {
     const q = quality.ratio;
 
     /* stem */
@@ -125,6 +124,5 @@ export default {
       shade: 0.7,
     });
 
-    return b.pack();
   },
-};
+});

@@ -1,5 +1,4 @@
-import { CardBuilder } from '../core/cards.js';
-import { sculpt } from '../core/shapes.js';
+import { defineFlower } from '../core/flower.js';
 import { TAU, add, mul, rand, sub, norm, cross, clamp } from '../core/math.js';
 import { ramp, mix } from '../core/color.js';
 import { sample } from '../core/phrases.js';
@@ -23,7 +22,7 @@ const head = (v) => {
   return [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c];
 };
 
-export default {
+export default defineFlower({
   id: 'sunflower',
   name: 'Sunflower',
   subtitle: 'a spiral of seeds, a ring of rays',
@@ -43,9 +42,9 @@ export default {
   mood: { background: '#0a0704', bloomStrength: 0.5, bloomRadius: 0.55, bloomThreshold: 0.56 },
   field: { light: [0.35, 0.8, 0.5], rim: 0.16, keyLow: 0.4, wind: 0.007, sway: 0.004 },
 
-  build({ atlas, rng, quality }) {
-    const b = new CardBuilder();
-    const s = sculpt(b, { rnd: rng, atlas, phraseCount: PH.length, origin: HEAD, cardScale: quality.cardScale });
+  origin: HEAD,
+
+  sculpt(s, { quality, rng }) {
     const q = quality.ratio;
 
     /* stem and two leaves */
@@ -146,6 +145,5 @@ export default {
       }
     });
 
-    return b.pack();
   },
-};
+});

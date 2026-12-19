@@ -1,5 +1,4 @@
-import { CardBuilder } from '../core/cards.js';
-import { sculpt } from '../core/shapes.js';
+import { defineFlower } from '../core/flower.js';
 import { TAU, add, mul, norm, rand, clamp } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
 import { sample } from '../core/phrases.js';
@@ -15,7 +14,7 @@ import { sample } from '../core/phrases.js';
 const PH = sample(20);
 const WATER = 0;
 
-export default {
+export default defineFlower({
   id: 'waterlily',
   name: 'Water Lily',
   subtitle: 'opening on still water',
@@ -34,9 +33,9 @@ export default {
   mood: { background: '#03080a', bloomStrength: 0.66, bloomRadius: 0.62, bloomThreshold: 0.5 },
   field: { light: [0.25, 0.9, 0.35], rim: 0.24, keyLow: 0.46, wind: 0.005, sway: 0.003 },
 
-  build({ atlas, rng, quality }) {
-    const b = new CardBuilder();
-    const s = sculpt(b, { rnd: rng, atlas, phraseCount: PH.length, origin: [0, 0.2, 0], cardScale: quality.cardScale });
+  origin: [0, 0.2, 0],
+
+  sculpt(s, { quality, rng }) {
     const q = quality.ratio;
 
     /* the water */
@@ -126,6 +125,5 @@ export default {
       span: 0.2,
     });
 
-    return b.pack();
   },
-};
+});

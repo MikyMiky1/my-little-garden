@@ -1,5 +1,4 @@
-import { CardBuilder } from '../core/cards.js';
-import { sculpt } from '../core/shapes.js';
+import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
 import { sample } from '../core/phrases.js';
@@ -15,7 +14,7 @@ import { sample } from '../core/phrases.js';
 const PH = sample(20);
 const AT = 0.86;
 
-export default {
+export default defineFlower({
   id: 'crystal',
   name: 'Glass Flower',
   subtitle: 'shards catching light',
@@ -34,9 +33,9 @@ export default {
   mood: { background: '#03070c', bloomStrength: 0.86, bloomRadius: 0.7, bloomThreshold: 0.4 },
   field: { light: [0.5, 0.55, 0.7], rim: 0.55, keyLow: 0.42, wind: 0.004, sway: 0.002 },
 
-  build({ atlas, rng, quality }) {
-    const b = new CardBuilder();
-    const s = sculpt(b, { rnd: rng, atlas, phraseCount: PH.length, origin: [0, AT, 0], cardScale: quality.cardScale });
+  origin: [0, AT, 0],
+
+  sculpt(s, { quality, rng }) {
     const q = quality.ratio;
 
     /* a thin dark stem, almost a wire */
@@ -124,6 +123,5 @@ export default {
       shade: 0.6,
     });
 
-    return b.pack();
   },
-};
+});

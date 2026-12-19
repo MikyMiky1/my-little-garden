@@ -1,5 +1,4 @@
-import { CardBuilder } from '../core/cards.js';
-import { sculpt } from '../core/shapes.js';
+import { defineFlower } from '../core/flower.js';
 import { TAU, add, mul, norm, rand, fibonacciSphere } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
 import { sample } from '../core/phrases.js';
@@ -16,7 +15,7 @@ const PH = sample(14);
 const HEAD = [0, 1.06, 0];
 const R = 0.34;
 
-export default {
+export default defineFlower({
   id: 'dandelion',
   name: 'Dandelion',
   subtitle: 'a clock of seeds, waiting for wind',
@@ -35,9 +34,9 @@ export default {
   mood: { background: '#080a08', bloomStrength: 0.8, bloomRadius: 0.7, bloomThreshold: 0.42 },
   field: { light: [0.4, 0.7, 0.55], rim: 0.42, keyLow: 0.5, wind: 0.016, sway: 0.008 },
 
-  build({ atlas, rng, quality }) {
-    const b = new CardBuilder();
-    const s = sculpt(b, { rnd: rng, atlas, phraseCount: PH.length, origin: HEAD, cardScale: quality.cardScale });
+  origin: HEAD,
+
+  sculpt(s, { quality, rng }) {
     const q = quality.ratio;
 
     /* stem and a rosette of leaves */
@@ -134,6 +133,5 @@ export default {
       shade: 0.85,
     });
 
-    return b.pack();
   },
-};
+});
