@@ -1,0 +1,167 @@
+/**
+ * The page furniture: the words around the flower.
+ *
+ * The renderer knows nothing about this file and this file knows nothing about
+ * the renderer. It is handed numbers and names, and it puts them on screen.
+ */
+
+const $ = (id) => document.getElementById(id);
+
+const pad = (n) => String(n).padStart(2, '0');
+export const clock = (s) => `${pad(Math.floor(s / 60))}:${pad(Math.floor(s % 60))}`;
+
+export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onReplay }) {
+  const el = {
+    name: $('flower-name'),
+    sub: $('flower-sub'),
+    index: $('flower-index'),
+    total: $('flower-total'),
+    kicker: $('kicker-count'),
+    stages: $('stages'),
+    bar: $('bar'),
+    time: $('time'),
+    timeTotal: $('time-total'),
+    sentences: $('count-sentences'),
+    sentencesTotal: $('count-sentences-total'),
+    languages: $('count-languages'),
+    languagesTotal: $('count-languages-total'),
+    quote: $('quote'),
+    play: $('play'),
+    garden: $('garden-panel'),
+    gardenGrid: $('garden-grid'),
+    gardenToggle: $('garden-toggle'),
+    gardenClose: $('garden-close'),
+    boot: $('boot'),
+    prev: $('prev'),
+    next: $('next'),
+  };
+
+  el.total.textContent = pad(flowers.length);
+  el.kicker.textContent = String(flowers.length);
+
+  /* ---------------------------------------------------------- garden panel */
+
+  const tiles = new Map();
+  flowers.forEach((flower, i) => {
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'tile';
+    tile.setAttribute('aria-current', 'false');
+    tile.style.setProperty('--accent', flower.accent || '#ff6f9c');
+    tile.innerHTML = `<span class="tile__n">${pad(i + 1)}</span><span class="tile__name"></span><span class="tile__note"></span>`;
+    tile.querySelector('.tile__name').textContent = flower.name;
+    tile.querySelector('.tile__note').textContent = flower.note || '';
+    tile.addEventListener('click', () => {
+      closeGarden();
+      onSelect(flower.id);
+    });
+    el.gardenGrid.appendChild(tile);
+    tiles.set(flower.id, tile);
+  });
+
+  function openGarden() {
+    el.garden.classList.add('is-open');
+    el.garden.setAttribute('aria-hidden', 'false');
+    el.gardenToggle.setAttribute('aria-expanded', 'true');
+    const active = el.gardenGrid.querySelector('[aria-current="true"]');
+    if (active) active.scrollIntoView({ block: 'center' });
+  }
+  function closeGarden() {
+    el.garden.classList.remove('is-open');
+    el.garden.setAttribute('aria-hidden', 'true');
+    el.gardenToggle.setAttribute('aria-expanded', 'false');
+  }
+  el.gardenToggle.addEventListener('click', () => {
+    if (el.garden.classList.contains('is-open')) closeGarden();
+    else openGarden();
+  });
+  el.gardenClose.addEventListener('click', closeGarden);
+  el.garden.addEventListener('click', (e) => {
+    if (e.target === el.garden) closeGarden();
+  });
+
+  /* ------------------------------------------------------------- controls */
+
+  el.prev.addEventListener('click', onPrev);
+  el.next.addEventListener('click', onNext);
+  el.play.addEventListener('click', onTogglePlay);
+
+  let lastCount = -1;
+  let lastLanguages = -1;
+
+  return {
+    closeGarden,
+    isGardenOpen: () => el.garden.classList.contains('is-open'),
+
+    /** Everything that changes when a different flower is planted. */
+    setFlower(spec, index) {
+      el.name.textContent = spec.name;
+      el.sub.textContent = spec.subtitle || '';
+      el.index.textContent = pad(index + 1);
+      el.quote.textContent = spec.quote || '';
+      el.quote.classList.remove('is-in');
+      document.documentElement.style.setProperty('--accent', spec.accent || '#ff6f9c');
+      document.title = `${spec.name} — my little garden`;
+
+      el.stages.innerHTML = '';
+      spec.stages.forEach((stage) => {
+        const li = document.createElement('li');
+        li.textContent = stage.label;
+        li.dataset.from = String(stage.from);
+        li.dataset.to = String(stage.to);
+        el.stages.appendChild(li);
+      });
+      el.timeTotal.textContent = clock(spec.duration);
+
+      tiles.forEach((tile, id) => tile.setAttribute('aria-current', String(id === spec.id)));
+      lastCount = -1;
+      lastLanguages = -1;
+    },
+
+    setTotals(cards, languages) {
+      el.sentencesTotal.textContent = `/ ${cards.toLocaleString('en-US')}`;
+      el.languagesTotal.textContent = `/ ${languages}`;
+    },
+
+    setCounts(sentences, languages) {
+      if (sentences !== lastCount) {
+        lastCount = sentences;
+        el.sentences.textContent = sentences.toLocaleString('en-US');
+      }
+      if (languages !== lastLanguages) {
+        lastLanguages = languages;
+        el.languages.textContent = languages.toLocaleString('en-US');
+      }
+    },
+
+    setProgress(progress, elapsed, duration) {
+      el.bar.style.transform = `scaleX(${progress.toFixed(4)})`;
+      el.time.textContent = clock(Math.min(elapsed, duration));
+      const items = el.stages.children;
+      for (let i = 0; i < items.length; i++) {
+        const li = items[i];
+        const on = progress >= Number(li.dataset.from) && progress < Number(li.dataset.to);
+        li.classList.toggle('is-on', on || (progress >= 1 && i === items.length - 1));
+      }
+    },
+
+    setQuote(on) {
+      el.quote.classList.toggle('is-in', on);
+    },
+
+    setPlaying(playing) {
+      el.play.dataset.state = playing ? 'playing' : 'paused';
+      el.play.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+      el.play.textContent = playing ? 'pause' : 'play';
+    },
+
+    setReady(ready) {
+      document.body.classList.toggle('is-ready', ready);
+      el.boot.classList.toggle('is-gone', ready);
+    },
+
+    setSwapping(on) {
+      document.body.classList.toggle('is-swapping', on);
+    },
+  };
+}

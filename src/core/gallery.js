@@ -1,0 +1,224 @@
+import * as THREE from 'three';
+import { buildAtlas, createField } from './cards.js';
+import { mulberry32 } from './math.js';
+
+/**
+ * The garden itself: which flower is planted, how far through its performance
+ * it is, and the swap from one to the next.
+ *
+ * A flower is a module with a default export describing it (see flowers/index.js
+ * and _template.js). This file owns the lifecycle around that module: build it,
+ * drive its timeline, count its cards, throw it away.
+ */
+
+const upperBound = (sorted, value) => {
+  let lo = 0;
+  let hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (sorted[mid] <= value) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+};
+
+export function createGarden({ engine, hud, registry, order, reducedMotion = false }) {
+  const pivot = new THREE.Group();
+  engine.scene.add(pivot);
+
+  const state = {
+    id: null,
+    spec: null,
+    atlas: null,
+    mesh: null,
+    elapsed: 0,
+    running: true,
+    ends: null,
+    phraseEnds: null,
+    loading: false,
+    token: 0,
+  };
+
+  /** How much detail a device can carry. Phones get fewer cards, not worse ones. */
+  const quality = {
+    small: window.innerWidth < 700,
+    ratio: window.innerWidth < 700 ? 0.62 : 1,
+    // fewer, slightly larger cards on a phone: same picture, a third of the work
+    cardScale: window.innerWidth < 700 ? 1.35 : 1,
+  };
+
+  function dispose() {
+    if (!state.mesh) return;
+    pivot.remove(state.mesh);
+    state.mesh.geometry.dispose();
+    state.mesh.material.dispose();
+    state.atlas.texture.dispose();
+    state.mesh = null;
+    state.atlas = null;
+  }
+
+  function indexOf(id) {
+    return Math.max(0, order.indexOf(id));
+  }
+
+  async function plant(id, { immediate = false } = {}) {
+    const key = registry[id] ? id : order[0];
+    const entry = registry[key];
+    const token = ++state.token;
+
+    state.loading = true;
+    if (!immediate) hud.setSwapping(true);
+
+    let spec;
+    try {
+      const module = await entry.load();
+      // a flower may name its own accent; otherwise the registry's colour is used
+      spec = { ...module.default, accent: module.default.accent || entry.accent };
+    } catch (error) {
+      console.error(`could not grow ${key}`, error);
+      hud.setSwapping(false);
+      state.loading = false;
+      return;
+    }
+    if (token !== state.token) return; // another flower was picked while this one loaded
+
+    const phrases = spec.phrases;
+    const atlas = buildAtlas(phrases);
+    const data = spec.build({
+      atlas,
+      rng: mulberry32(spec.seed ?? 1),
+      quality,
+      phrases,
+    });
+
+    dispose();
+    state.id = key;
+    state.spec = spec;
+    state.atlas = atlas;
+    state.mesh = createField(data, atlas, spec.field || {});
+    pivot.add(state.mesh);
+
+    state.ends = Array.from(data.start, (s, i) => s + data.span[i]).sort((a, b) => a - b);
+    const perPhrase = new Array(phrases.length).fill(Infinity);
+    for (let i = 0; i < data.count; i++) {
+      const k = data.phrase[i];
+      if (k >= phrases.length) continue;
+      const end = data.start[i] + data.span[i];
+      if (end < perPhrase[k]) perPhrase[k] = end;
+    }
+    state.phraseEnds = perPhrase.filter(Number.isFinite).sort((a, b) => a - b);
+
+    state.elapsed = reducedMotion ? spec.duration * 0.82 : 0;
+    state.running = !reducedMotion;
+    pivot.rotation.set(0, 0, 0);
+
+    engine.setSubject(spec.subject || {});
+    engine.setMood(spec.mood || {});
+
+    hud.setFlower(spec, indexOf(key));
+    hud.setTotals(data.count, phrases.length);
+    hud.setCounts(0, 0);
+    hud.setPlaying(state.running);
+    hud.setReady(true);
+
+    // let the browser paint the swap before the fade back in
+    requestAnimationFrame(() => requestAnimationFrame(() => hud.setSwapping(false)));
+    state.loading = false;
+    history.replaceState(null, '', `#${key}`);
+  }
+
+  function select(id) {
+    if (id === state.id) {
+      replay();
+      return;
+    }
+    plant(id);
+  }
+
+  function step(delta) {
+    const i = indexOf(state.id);
+    const next = (i + delta + order.length) % order.length;
+    select(order[next]);
+  }
+
+  function replay() {
+    state.elapsed = 0;
+    state.running = true;
+    hud.setPlaying(true);
+    hud.setQuote(false);
+  }
+
+  function togglePlay() {
+    state.running = !state.running;
+    hud.setPlaying(state.running);
+  }
+
+  let previous = performance.now();
+  let slow = 0;
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+
+    const dt = Math.min((now - previous) / 1000, 0.1);
+    previous = now;
+
+    if (state.spec && state.mesh) {
+      if (state.running) state.elapsed += dt;
+
+      const spec = state.spec;
+      const progress = Math.min(1, state.elapsed / spec.duration);
+      const assemble = Math.min(1, state.elapsed / (spec.duration * spec.stages[0].to));
+
+      const uniforms = state.mesh.material.uniforms;
+      // fog tracks the camera, so a phone pulling back does not fog the flower out
+      const shot = engine.camera.position.distanceTo(engine.controls.target);
+      uniforms.uFogNear.value = shot * 0.55;
+      uniforms.uFogFar.value = shot * 1.85;
+      uniforms.uProgress.value = progress;
+      uniforms.uAssemble.value = assemble;
+      uniforms.uTime.value = state.elapsed;
+
+      hud.setCounts(upperBound(state.ends, progress), upperBound(state.phraseEnds, progress));
+      hud.setProgress(progress, state.elapsed, spec.duration);
+      hud.setQuote(progress > spec.stages[3].from + 0.04);
+
+      if (!reducedMotion) {
+        pivot.rotation.y = state.elapsed * 0.055 + Math.sin(state.elapsed * 0.21) * 0.05;
+        pivot.rotation.x = Math.sin(state.elapsed * 0.17) * 0.028;
+      }
+    }
+
+    engine.controls.update();
+    engine.composer.render();
+
+    // one quiet quality step, only if the device is plainly struggling
+    if (dt > 0.045) slow += 1;
+    else slow = Math.max(0, slow - 1);
+    if (slow > 90) {
+      slow = 0;
+      engine.setQuality(0.75);
+    }
+  }
+
+  return {
+    plant,
+    select,
+    step,
+    replay,
+    togglePlay,
+    seek(seconds) {
+      if (!state.spec) return;
+      state.elapsed = Math.max(0, Math.min(seconds, state.spec.duration));
+    },
+    frame,
+    get id() {
+      return state.id;
+    },
+    get spec() {
+      return state.spec;
+    },
+    get playing() {
+      return state.running;
+    },
+  };
+}

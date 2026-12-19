@@ -3,10 +3,27 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>My Little Garden</title>
-<meta name="description" content="A garden of flowers, each one grown out of the words for I love you." />
+<title>my little garden — one sentence in 136 languages, grown into flowers</title>
+<meta name="description" content="Twenty-three flowers, each one grown out of the same sentence: I love you, in 136 languages. A small WebGL garden you can walk around." />
 <meta name="color-scheme" content="dark" />
-<link rel="stylesheet" href="./styles.css" />
+<meta name="theme-color" content="#06030c" />
+<link rel="canonical" href="https://mikymiky1.github.io/my-little-garden/" />
+
+<meta property="og:type" content="website" />
+<meta property="og:title" content="my little garden" />
+<meta property="og:description" content="Twenty-three flowers, each grown out of the same sentence in 136 languages." />
+<meta property="og:url" content="https://mikymiky1.github.io/my-little-garden/" />
+<meta property="og:image" content="https://mikymiky1.github.io/my-little-garden/assets/site.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://mikymiky1.github.io/my-little-garden/assets/site.png" />
+
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="./assets/touch-icon.png" />
+<link rel="stylesheet" href="./styles/base.css" />
+<link rel="stylesheet" href="./styles/garden.css" />
+
 <script type="importmap">
 {
   "imports": {
@@ -17,38 +34,65 @@
 </script>
 </head>
 <body>
-<canvas id="stage"></canvas>
+<canvas id="stage" aria-label="A three dimensional flower made of text"></canvas>
 
-<div class="hud">
-  <header class="hud__head">
-    <p class="kicker">my little garden</p>
-    <h1 class="title" id="flower-name">&nbsp;</h1>
-    <p class="sub" id="flower-sub">&nbsp;</p>
+<div class="app">
+  <header class="bar">
+    <a class="wordmark" href="#rose">
+      <span class="wordmark__dot" aria-hidden="true"></span>
+      <span>my little garden</span>
+    </a>
+    <button class="garden-toggle" id="garden-toggle" type="button" aria-expanded="false" aria-controls="garden-panel">
+      the garden <span class="garden-toggle__count" id="kicker-count">23</span>
+    </button>
   </header>
 
-  <nav class="flowers" id="flower-list" aria-label="Flowers"></nav>
+  <section class="titleblock" aria-live="polite">
+    <p class="titleblock__index"><span id="flower-index">01</span><span class="rule"></span><span id="flower-total">23</span></p>
+    <h1 class="titleblock__name" id="flower-name">Rose</h1>
+    <p class="titleblock__sub" id="flower-sub">one sentence, every language</p>
+  </section>
 
-  <dl class="counts">
-    <div><dt>sentences</dt><dd><span id="count-sentences">0</span><span class="dim" id="count-sentences-total">/ 0</span></dd></div>
-    <div><dt>languages</dt><dd><span id="count-languages">0</span><span class="dim" id="count-languages-total">/ 0</span></dd></div>
-  </dl>
+  <blockquote class="quote" id="quote"></blockquote>
 
-  <p class="quote" id="quote"></p>
+  <div class="readout">
+    <dl class="counts">
+      <div><dt>sentences</dt><dd><span id="count-sentences">0</span><span class="dim" id="count-sentences-total">/ 0</span></dd></div>
+      <div><dt>languages</dt><dd><span id="count-languages">0</span><span class="dim" id="count-languages-total">/ 0</span></dd></div>
+    </dl>
+  </div>
 
-  <footer class="foot">
-    <ol class="stages" id="stages"></ol>
-    <div class="bar"><i id="bar"></i></div>
-    <div class="foot__row">
-      <span class="time"><span id="time">00:00</span> / <span id="time-total">00:24</span></span>
-      <button class="replay" id="replay" type="button">replay</button>
+  <footer class="deck">
+    <ol class="stages" id="stages" aria-label="Stages"></ol>
+    <div class="deck__bar"><i id="bar"></i></div>
+    <div class="deck__row">
+      <div class="transport">
+        <button id="prev" type="button" aria-label="Previous flower">&#8592;</button>
+        <button id="play" type="button" class="play" data-state="playing" aria-label="Pause">pause</button>
+        <button id="next" type="button" aria-label="Next flower">&#8594;</button>
+      </div>
+      <span class="time"><span id="time">00:00</span><span class="time__sep">/</span><span id="time-total">00:24</span></span>
     </div>
   </footer>
 </div>
 
-<div class="boot" id="boot"><p>growing</p></div>
+<div class="garden-panel" id="garden-panel" aria-hidden="true" role="dialog" aria-label="All flowers">
+  <div class="garden-panel__inner">
+    <div class="garden-panel__head">
+      <p class="garden-panel__title">twenty-three ways to say it</p>
+      <button id="garden-close" type="button" class="garden-panel__close" aria-label="Close">close</button>
+    </div>
+    <div class="garden-grid" id="garden-grid"></div>
+  </div>
+</div>
+
+<div class="boot" id="boot">
+  <p class="boot__word">growing</p>
+  <span class="boot__line"><i></i></span>
+</div>
 
 <noscript><p class="boot">This garden needs JavaScript and WebGL.</p></noscript>
 
-<script type="module" src="./src/garden.js"></script>
+<script type="module" src="./src/main.js"></script>
 </body>
 </html>
