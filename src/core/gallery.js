@@ -230,6 +230,7 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
         }
       : {};
     engine.setSubject({ ...framed, ...(spec.subject || {}) });
+    engine.setView(spec.view || {});
     engine.setMood(spec.mood || {});
 
     hud.setFlower(spec, indexOf(key));

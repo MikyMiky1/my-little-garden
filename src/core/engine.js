@@ -66,6 +66,21 @@ export function createEngine(canvas, { reducedMotion = false } = {}) {
     camera.position.copy(controls.target).addScaledVector(direction, distance);
   }
 
+  /**
+   * Where the camera looks from. A rosette seen from the side is a smear and
+   * from above it is unmistakable, so a species may ask for its own elevation.
+   */
+  function setView({ pitch } = {}) {
+    if (typeof pitch !== 'number') return;
+    const p = (pitch * Math.PI) / 180;
+    const distance = camera.position.distanceTo(controls.target) || 3;
+    camera.position.copy(controls.target).add(
+      new THREE.Vector3(0, Math.sin(p), Math.cos(p)).multiplyScalar(distance),
+    );
+    camera.lookAt(controls.target);
+    controls.update();
+  }
+
   /** A flower says how big it is; the camera backs off to hold all of it. */
   function setSubject(next = {}) {
     subject.halfHeight = next.halfHeight ?? 0.9;
@@ -104,5 +119,8 @@ export function createEngine(canvas, { reducedMotion = false } = {}) {
   window.addEventListener('orientationchange', resize);
   resize();
 
-  return { renderer, scene, camera, controls, composer, bloom, resize, setSubject, setMood, setQuality };
+  return {
+    renderer, scene, camera, controls, composer, bloom, resize,
+    setSubject, setView, setMood, setQuality,
+  };
 }

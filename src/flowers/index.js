@@ -58,6 +58,7 @@ const catalog = SPECIES.map((entry) => {
     accent: palette(entry.palette).stops[2],
     group: 'catalog',
     arch: entry.arch,
+    ...(entry.view ? { view: entry.view } : {}),
     load: () => import('../species/species-flower.js').then((m) => ({ default: m.makeSpeciesFlower(entry) })),
   };
 });

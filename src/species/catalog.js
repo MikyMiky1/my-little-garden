@@ -464,9 +464,11 @@ export const SPECIES = [
     id: 'santolina-button', name: 'Santolina Button', arch: 'A13', palette: 'ash',
     bloom: 'single', stage: 'open', scale: [0.85, 1.05], height: 0.55,
     petal: { shape: 'linear', count: [3, 4], layers: 1, curl: 0.15, twist: 0.06 },
-    centre: { type: 'cluster', size: 0.04 },
+    // a button of tubes has to be a head wide enough to be a head; chunky
+    // beats botanically exact at 390
+    centre: { type: 'cluster', size: 0.13 },
     stem: { form: 'erect', leaves: 2, leaf: 'needle' },
-    s: { headForm: 'button', tubeTip: 'round', tubeLen: 0.03 },
+    s: { headForm: 'button', tubeTip: 'round', tubeLen: 0.06 },
   },
   {
     id: 'tansy-button', name: 'Tansy', arch: 'A13', palette: 'butter',
@@ -531,6 +533,8 @@ export const SPECIES = [
   {
     id: 'aeonium', name: 'Aeonium', arch: 'A15', palette: 'plum',
     bloom: 'mat', stage: 'open', scale: [1.0, 1.3], height: 0.12,
+    // a rosette is a rosette from above; from the side it is a smear
+    view: { pitch: 58 },
     petal: { shape: 'spatulate', count: [10, 13], layers: 4, curl: 0.6, twist: 0.06 },
     centre: { type: 'cluster', size: 0.04 },
     stem: { form: 'none', leaves: 0, leaf: 'round' },
