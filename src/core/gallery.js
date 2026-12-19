@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildAtlas, createField } from './cards.js';
 import { applyBloom, pickVariant, BLOOM_VARIANTS } from './bloom.js';
 import { mulberry32 } from './math.js';
+import { frameFor } from './framing.js';
 
 /**
  * The garden itself: which flower is planted, how far through its performance
@@ -191,44 +192,8 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     state.running = !reducedMotion;
     pivot.rotation.set(0, 0, 0);
 
-    // frame the flower from what it actually built, so no flower has to guess
-    // its own size and none of them end up as a postage stamp in the middle
-    let minY = Infinity;
-    let maxY = -Infinity;
-    let maxR = 0;
-    for (let i = 0; i < data.count; i++) {
-      const x = data.pos[i * 3];
-      const y = data.pos[i * 3 + 1];
-      const z = data.pos[i * 3 + 2];
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
-      const r = Math.hypot(x, z);
-      if (r > maxR) maxR = r;
-    }
-
-    // Where the flower itself is, as opposed to its widest leaf. A plant whose
-    // leaves reach further than its bloom gets framed by the leaves and the
-    // flower becomes a detail in the corner of its own portrait, so the top of
-    // the plant gets a vote too. Never wider than the whole plant allows.
-    let bloomR = 0;
-    const bloomFrom = minY + (maxY - minY) * 0.55;
-    for (let i = 0; i < data.count; i++) {
-      if (data.pos[i * 3 + 1] < bloomFrom) continue;
-      const r = Math.hypot(data.pos[i * 3], data.pos[i * 3 + 2]);
-      if (r > bloomR) bloomR = r;
-    }
-    const framed = data.count
-      ? {
-          // a phone is the narrow axis: too much margin and a flower the
-          // width of the screen is only a smudge in the middle of it
-          halfHeight: Math.max(0.12, (maxY - minY) / 2) * 1.18,
-          halfWidth: Math.min(
-            Math.max(0.12, maxR) * 1.18,
-            Math.max(bloomR * 1.35, maxR * 0.8),
-          ),
-          centerY: (maxY + minY) / 2,
-        }
-      : {};
+    // frame the bloom, not the stem it sits on (see core/framing.js)
+    const framed = frameFor(data);
     engine.setSubject({ ...framed, ...(spec.subject || {}) });
     engine.setView(spec.view || {});
     engine.setMood(spec.mood || {});
