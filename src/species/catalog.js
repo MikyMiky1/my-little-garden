@@ -63,7 +63,7 @@ export const SPECIES = [
   {
     id: 'gerbera', name: 'Gerbera', arch: 'A1', palette: 'coral',
     bloom: 'single', stage: 'open', scale: [0.7, 0.9], height: 0.72,
-    petal: { shape: 'linear', count: [26, 32], layers: 2, curl: 0.2, twist: 0.16 },
+    petal: { shape: 'linear', count: [26, 30], layers: 2, curl: 0.2, twist: 0.16 },
     centre: { type: 'disc', size: 0.1 },
     stem: { form: 'erect', leaves: 0, leaf: 'blade' },
     s: { rayRings: 2, discForm: 'flat', rayLen: 1.45, nod: 0.08, rayWidth: 0.6 },
@@ -80,7 +80,7 @@ export const SPECIES = [
     id: 'rudbeckia', name: 'Black-eyed Susan', arch: 'A1', palette: 'amber',
     bloom: 'single', stage: 'open', scale: [0.75, 0.95], height: 0.9,
     petal: { shape: 'lance', count: [12, 14], layers: 1, curl: 0.24, twist: 0.06 },
-    centre: { type: 'cone', size: 0.2 },
+    centre: { type: 'disc', size: 0.2 },
     stem: { form: 'erect', leaves: 3, leaf: 'blade' },
     s: { rayRings: 1, discForm: 'cone', rayLen: 1.15, nod: 0.2, reflex: 0.62, rayWidth: 1.15 },
   },
@@ -588,7 +588,7 @@ export const SPECIES = [
   {
     id: 'chrysanthemum', name: 'Chrysanthemum', arch: 'A17', palette: 'amber',
     bloom: 'single', stage: 'open', scale: [0.7, 0.9], height: 0.7,
-    petal: { shape: 'spatulate', count: [30, 34], layers: 4, curl: 0.34, twist: 0.1 },
+    petal: { shape: 'spatulate', count: [28, 30], layers: 4, curl: 0.34, twist: 0.1 },
     centre: { type: 'cluster', size: 0.05 },
     stem: { form: 'erect', leaves: 3, leaf: 'blade' },
     s: { petalTip: 'spatulate', ball: 0.45, innerClose: false },
