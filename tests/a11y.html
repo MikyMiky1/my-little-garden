@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>panel focus test</title>
+<style> body { background:#0a0610; color:#f7edf2; font:12px ui-monospace,monospace; } pre { white-space:pre-wrap; } </style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<button id="garden-toggle" aria-expanded="false"></button>
+<button id="words-toggle" aria-expanded="false"></button>
+<div id="garden-panel" aria-hidden="true" inert>
+  <button id="garden-close">close</button>
+  <div id="garden-grid"></div>
+</div>
+<div id="words-panel" aria-hidden="true" inert>
+  <button id="words-close">close</button>
+  <textarea id="words-lines"></textarea>
+  <input id="words-name" /><input id="words-quote" />
+  <button id="words-apply">apply</button><button id="words-reset">reset</button>
+</div>
+<p id="flower-name"></p><p id="flower-sub"></p><p id="flower-index"></p><p id="flower-total"></p>
+<p id="kicker-count"></p><ol id="stages"></ol><i id="bar"></i>
+<p id="time"></p><p id="time-total"></p>
+<p id="count-sentences"></p><p id="count-sentences-total"></p><p id="count-languages"></p><p id="count-languages-total"></p>
+<blockquote id="quote"></blockquote><button id="play"></button>
+<button id="prev"></button><button id="next"></button>
+<button id="step-back"></button><button id="step-fwd"></button><button id="bloom"></button>
+<button id="slower"></button><button id="faster"></button><span id="speed"></span>
+<div id="boot"></div>
+<pre id="result">running</pre>
+<script type="module">
+import { createHud } from '../src/core/hud.js';
+
+const flowers = [
+  { id: 'a', name: 'A', note: 'first', accent: '#ff8fb0', stages: [{ label: 'bud', from: 0, to: 0.25 }], duration: 20 },
+  { id: 'b', name: 'B', note: 'second', accent: '#8fb0ff', stages: [{ label: 'bud', from: 0, to: 0.25 }], duration: 20 },
+];
+
+createHud({
+  flowers,
+  onSelect: () => {}, onPrev: () => {}, onNext: () => {}, onTogglePlay: () => {},
+  onReplay: () => {}, onStep: () => {}, onBloom: () => {}, onSpeed: () => {}, onWords: () => {},
+  getWords: () => null,
+});
+
+const active = () => {
+  const el = document.activeElement;
+  return el ? el.id || el.className || el.tagName.toLowerCase() : 'none';
+};
+
+const report = {};
+document.getElementById('garden-toggle').focus();
+report.beforeOpen = active();
+document.getElementById('garden-toggle').click();
+report.afterOpen = active();
+report.openHidden = document.getElementById('garden-panel').getAttribute('aria-hidden');
+report.openInert = document.getElementById('garden-panel').hasAttribute('inert');
+document.getElementById('garden-close').click();
+report.afterClose = active();
+report.closedHidden = document.getElementById('garden-panel').getAttribute('aria-hidden');
+report.closedInert = document.getElementById('garden-panel').hasAttribute('inert');
+report.focusStillInsideGarden = document.getElementById('garden-panel').contains(document.activeElement);
+
+document.getElementById('words-toggle').focus();
+document.getElementById('words-toggle').click();
+report.wordsAfterOpen = active();
+document.getElementById('words-close').click();
+report.wordsAfterClose = active();
+report.focusStillInsideWords = document.getElementById('words-panel').contains(document.activeElement);
+report.wordsInert = document.getElementById('words-panel').hasAttribute('inert');
+
+report.ok =
+  report.afterClose === 'garden-toggle' &&
+  report.focusStillInsideGarden === false &&
+  report.closedHidden === 'true' &&
+  report.closedInert === true &&
+  report.wordsAfterClose === 'words-toggle' &&
+  report.focusStillInsideWords === false;
+
+document.getElementById('result').textContent = JSON.stringify(report, null, 1);
+</script>
+</body>
+</html>
