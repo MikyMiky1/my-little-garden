@@ -172,7 +172,7 @@ export const A3 = (s, sp, ctx) => {
     });
 
     const mouth = [base[0], base[1] + tubeLen, base[2]];
-    const tilt = sp.s.faceAngle === 'down' ? 2.2 : sp.s.faceAngle === 'out' ? 1.3 : 0.9;
+    const tilt = sp.s.faceAngle === 'down' ? 2.3 : sp.s.faceAngle === 'out' ? 0.78 : 0.55;
     const lobes = sp.s.lobes || 5;
 
     for (let p = 0; p < lobes; p++) {
@@ -180,8 +180,8 @@ export const A3 = (s, sp, ctx) => {
         base: mouth,
         angle: (p / lobes) * TAU + h,
         tilt,
-        length: 0.22 * k,
-        width: 0.18 * k,
+        length: 0.26 * k,
+        width: 0.24 * k,
         curl: sp.petal.curl,
         twist: sp.petal.twist,
         shape: sp.petal.shape,
@@ -457,7 +457,7 @@ export const A8 = (s, sp, ctx) => {
     const t = 0.36 + (b / bells) * 0.6;
     const at = info.at(t);
     const drop = (0.08 + (b / bells) * 0.06) * k;
-    const bell = [at[0] + 0.06 * k, at[1] - drop, at[2] + 0.03 * k];
+    const bell = [at[0] + 0.09 * k, at[1] - drop, at[2] + 0.04 * k];
     const shrink = 1 - (b / bells) * 0.3;
     const petals = Math.max(4, countOf(sp, rng));
 
@@ -478,8 +478,8 @@ export const A8 = (s, sp, ctx) => {
         base: bell,
         angle: a,
         tilt: sp.s.hangAngle,
-        length: 0.13 * k * shrink * (form === 'tiny' ? 0.6 : 1),
-        width: 0.09 * k * shrink * (form === 'star-mouth' ? 1.3 : 1),
+        length: 0.21 * k * shrink * (form === 'tiny' ? 0.7 : 1),
+        width: 0.16 * k * shrink * (form === 'star-mouth' ? 1.3 : 1),
         curl: sp.petal.curl,
         twist: sp.petal.twist,
         shape: sp.petal.shape,

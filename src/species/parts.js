@@ -150,7 +150,14 @@ export function stem(s, o) {
       case 'zigzag':
         return [Math.sin(t * 9) * bend * 0.5, t * height, Math.cos(t * 7) * bend * 0.3];
       case 'trailing':
-        return [t * bend * 2.4, height * (1 - Math.pow(t, 1.6)) * 0.35 + 0.02, Math.sin(t * 2.6) * bend];
+        // up, over, and down again: a vine that arches. A stem that just runs
+        // sideways puts the bloom a long way off to one side, and the camera
+        // then frames the whole sprawl, so the flower ends up a speck.
+        return [
+          Math.sin(t * 1.6) * bend * 1.1,
+          height * (t < 0.62 ? t / 0.62 : 1 - ((t - 0.62) / 0.38) * 0.5),
+          Math.sin(t * 2.6) * bend * 0.5,
+        ];
       default:
         return [Math.sin(t * 1.6) * bend, t * height, Math.cos(t * 1.9) * bend * 0.6];
     }

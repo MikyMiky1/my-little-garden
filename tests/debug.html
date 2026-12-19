@@ -76,11 +76,22 @@ renderer.render(scene, camera);
 const ys = Array.from({ length: data.count }, (_, i) => data.pos[i * 3 + 1]).sort((a, b) => a - b);
 const pct = (q) => ys[Math.min(ys.length - 1, Math.floor(ys.length * q))];
 const round = (n) => Math.round(n * 1000) / 1000;
+const far = Array.from({ length: data.count }, (_, i) => ({
+  r: Math.hypot(data.pos[i * 3], data.pos[i * 3 + 2]),
+  y: data.pos[i * 3 + 1],
+  i,
+})).sort((a, b) => b.r - a.r).slice(0, 4);
+const strays = far.filter((f) => f.r > maxR * 0.75).length;
 document.getElementById('stats').textContent = [
   `${flower.name} (${entry.arch}) cards ${data.count}`,
   `bbox y ${round(minY)}..${round(maxY)}  maxR ${round(maxR)}`,
   `frame halfH ${round(halfH)} halfW ${round(halfW)} dist ${round(distance)}`,
   `y p2 ${round(pct(0.02))} p50 ${round(pct(0.5))} p98 ${round(pct(0.98))}`,
+  `farthest ${far.map((f) => `r${round(f.r)}@y${round(f.y)}#${f.i}`).join(' ')}`,
+  `last ${Array.from({ length: Math.min(6, data.count) }, (_, j) => {
+    const i = data.count - 1 - j;
+    return `#${i}(${round(data.pos[i * 3])},${round(data.pos[i * 3 + 1])},${round(data.pos[i * 3 + 2])})`;
+  }).join(' ')}`,
 ].join('\n');
 document.title = JSON.stringify({ id, cards: data.count, minY: round(minY), maxY: round(maxY), maxR: round(maxR) });
 </script>
