@@ -1,105 +1,90 @@
 # my little garden
 
-One flower so far, and room for six or seven more.
+Twenty-three flowers, each one grown out of the same sentence: *I love you*, in
+136 languages. One WebGL scene, no build step, no framework, no images.
 
-Each flower is a small performance: a thousand-odd flat text cards, every one a copy of
-"I love you" in one of 130-odd languages, scattered across a surface that is generated
-in code rather than modelled. One number, going from 0 to 1, drives the whole thing —
-the bud gathering, the stem growing, the petals opening, the line at the end.
+**Live:** https://mikymiky1.github.io/my-little-garden/
 
-Live: https://mikymiky1.github.io/my-little-garden/
+## What it is
 
-## Run it
+Every flower is made of cards. A card is a flat rectangle carrying one
+rasterised sentence, and all of them in a flower share one texture atlas, so a
+flower of eighty thousand cards is a single draw call. The shape of the flower
+is the arrangement of the cards, not a mesh: petals are surfaces filled with
+cards, stems are curves with cards rolled around them, seeds are loose marks.
 
-No build step, no bundler, no npm. It is a static page that loads three.js from a CDN
-through an import map. Any static server works:
+Twenty-three designs share that one material and still read as different
+flowers, because what changes is the geometry: a spiral of seeds and a ring of
+rays, a cup of six petals, a spire of whorls, a hundred filaments, a clock of
+seeds, a barrel of spines with a crown on top.
+
+## The flowers
+
+Rose · Open Rose · Spider Lily · Sunflower · Cherry Blossom · Tulip · Iris ·
+Dandelion · Water Lily · Orchid · Lavender · Poppy · Bird of Paradise ·
+Moonflower · Protea · Wisteria · Hibiscus · Passionflower · Anemone ·
+Bluebell · Cactus Flower · Glass Flower · Ember
+
+## Controls
+
+- drag to orbit, scroll or pinch to zoom
+- arrow keys or a sideways flick to move between flowers, space to pause, `r` to replay, `g` for the garden
+- `#sunflower` in the URL picks a flower; `?t=12` jumps to that second, `?freeze` holds the frame
+
+## Layout
 
 ```
-python3 -m http.server 8000
+index.html              the page, its meta tags and the import map
+styles/base.css         tokens, reset, type
+styles/garden.css       the hud, the deck, the garden panel
+src/main.js             boot: engine, hud, garden, keyboard, routing
+src/core/engine.js      renderer, camera, orbit, bloom, framing
+src/core/cards.js       the atlas, the card builder, the instanced mesh, the detail layer
+src/core/shapes.js      the shape vocabulary: sheet, rope, dots, blade
+src/core/flower.js      defineFlower: the defaults every flower shares
+src/core/gallery.js     which flower is planted, its timeline, the swap
+src/core/hud.js         the page furniture
+src/core/phrases.js     the sentence in 136 languages
+src/core/math.js        vectors, quaternions, the seeded rng, spirals
+src/core/color.js       ramps and nudges
+src/flowers/index.js    the registry: one line per flower
+src/flowers/<id>.js     one flower each
 ```
 
-Then open <http://localhost:8000>. Opening `index.html` straight off disk will not work,
-because ES modules need a real origin.
+## Adding a flower
 
-## How it is put together
+Copy `src/flowers/_template.js` to `src/flowers/dahlia.js`, change what is in
+it, and add one line to `src/flowers/index.js`. Nothing in the renderer, the
+page or the shaders changes.
 
-```
-index.html            the page, the import map, the HUD
-styles.css            everything you see that is not WebGL
-src/garden.js         the timeline, the counters, the switcher
-src/engine.js         renderer, camera, orbit, bloom. Knows nothing about flowers
-src/cards.js          text atlas, the instanced card mesh, its shader, sheet maths
-src/flowers/index.js  the registry: one line per flower
-src/flowers/rose.js   flower one
-src/flowers/_template.js  a working starting point for the next one
-```
+A flower declares a name, a line under the name, the line it closes on, the
+phrases it is made of, and a `sculpt(s)` step. `s` is the shape vocabulary:
 
-### One draw call
-
-Every card in the scene is an instance of the same 1x1 plane, and all of them are drawn
-by a single `InstancedMesh`-style buffer geometry. The phrases are not 130 separate
-textures: they are rasterised once into one canvas atlas, and each card carries the UV
-rectangle of its own cell. So 12,000 cards cost one draw call and one texture.
-
-### The animation is in the vertex shader
-
-Nothing moves on the CPU. Each card carries where it starts (the bud), where it ends, its
-two orientations, its colour, its size, and the window of progress it moves in. The only
-thing that changes per frame is a uniform. That is why the frame time does not care how
-many cards there are.
-
-### Cards are not sorted
-
-The shader discards anything below an alpha threshold instead of blending, so cards write
-depth and occlude each other properly without any sorting pass. The glow is a bloom pass
-over the whole frame, not per-card blending.
-
-## Planting a new flower
-
-1. Copy `src/flowers/_template.js` to `src/flowers/dahlia.js`.
-2. Change `id`, `name`, `subtitle`, `quote`, the `phrases`, and the shape inside `build()`.
-3. Add one line to `src/flowers/index.js`:
-
-```js
-dahlia: { name: 'Dahlia', load: () => import('./dahlia.js') },
-```
-
-That is it. The switcher, the timeline, the counters and the URL hash (`#dahlia`) all
-follow from the registry.
-
-### What `build()` has to return
-
-Call `b.add({...})` once per card, then `return b.pack()`. A card needs:
-
-| field | meaning |
+| call | what it makes |
 | --- | --- |
-| `p`, `q` | where it ends up, and its orientation, as `[x,y,z]` and `[x,y,z,w]` |
-| `sp`, `sq` | where it comes from (the bud) and its orientation there |
-| `s` | card width in world units — height follows automatically at 4:1 |
-| `c` | a `THREE.Color` |
-| `start` | the progress point (0..1) where this card starts moving |
-| `span` | how much progress that move takes |
-| `seed` | 0..1, used for shimmer and arrival stagger |
-| `arc` | how far it lifts on the way |
-| `mode` | `0` arrives with the bud, `1` grows in place (stem, leaves) |
-| `phrase` | index into `phrases` |
+| `s.sheet({ surface, size, color })` | fills a parametric surface with cards; the normal is worked out from the surface if you don't give one |
+| `s.rope({ curve, size, color })` | lays cards along a curve and rolls them around it |
+| `s.dots({ count, at, size, color, mark })` | loose marks: seeds, spores, embers |
+| `s.blade({ at, dir, length, width, color })` | a leaf |
 
-`quatFromBasis(x, y, z)` and `randomQuat(rnd)` are in `src/cards.js` and are usually all
-you need for `q`.
+`size` is the width of one card in world units. The number of cards is derived
+from the surface, so a flower never counts them itself.
 
-### Shape generators
+## Notes on the rendering
 
-`rose.js` shows the useful pattern: write the surface as a function of two parameters
-`(s, t)`, then sample a jittered grid over it. Each sample becomes a card, and the card's
-orientation comes from the surface's own tangents — which is why the cards follow the
-curve instead of standing up out of it. Any surface you can write as `f(s, t)` works:
-a trumpet, a bell, a spiral of phyllotaxis, a torus.
+- Cards are drawn with `alphaTest` rather than blending: no sorting, crisp
+  glyphs, and the whole flower is one instanced draw.
+- When the camera comes close, the nearest cards are swapped for individually
+  rendered high resolution sentences, so a petal becomes readable text as you
+  zoom in. The pool is fixed, so the cost does not grow with the zoom.
+- A phone gets slightly larger, fewer cards, one quality step down if it is
+  struggling, and no orbit damping. Reduced motion starts the flower at its
+  last stage instead of growing it.
+- Framing is computed from the flower's own bounding box, so no flower has to
+  declare how big it is.
 
-## Notes
+## Running it
 
-- Phrases are rasterised with the browser's own text layout, so Arabic, Devanagari, Thai
-  and every other script shape correctly. An MSDF atlas would look sharper at extreme
-  zoom but would break the ligatures.
-- The bottleneck is fill rate from overlapping transparent-ish quads, not vertex count.
-  If a flower gets heavy on a phone, lower the card count before anything else.
-- `sw.js` is deliberately absent: there is no service worker to get stuck on a stale copy.
+Any static server. `python3 -m http.server` in the project root is enough; the
+page loads three.js from a CDN through an import map, so there is nothing to
+install and nothing to build.

@@ -96,32 +96,6 @@ document.addEventListener('visibilitychange', () => {
 garden.plant(initial).then(() => {
   if (Number.isFinite(jump) && jump > 0) garden.seek(jump);
   if (frozen) garden.togglePlay();
-  if (params.has('debug')) {
-    const m = engine.scene.children.find((c) => c.type === 'Group')?.children[0];
-    const g = m && m.geometry;
-    const scale = g && g.getAttribute('aScale');
-    const quads = m && m.children[0] ? m.children[0].children.filter((q) => q.visible).length : -1;
-    const info = {
-      cards: g ? g.instanceCount : -1,
-      scale0: scale ? scale.array[0] : null,
-      scaleSum: scale ? Array.from(scale.array.slice(0, 500)).reduce((a, b) => a + b, 0) : null,
-      quads,
-      aspect: m ? m.material.uniforms.uCardAspect.value : null,
-      progress: m ? m.material.uniforms.uProgress.value : null,
-      assemble: m ? m.material.uniforms.uAssemble.value : null,
-      cam: engine.camera.position.toArray().map((v) => +v.toFixed(2)),
-      atlasCells: garden.spec ? garden.spec.phrases.length : null,
-      nanPos: g ? Array.from(g.getAttribute('aPos').array).filter((v) => Number.isNaN(v)).length : -1,
-      nanQuat: g ? Array.from(g.getAttribute('aQuat').array).filter((v) => Number.isNaN(v)).length : -1,
-      quatLen: g ? Math.hypot(...Array.from(g.getAttribute('aQuat').array.slice(0, 4))).toFixed(3) : null,
-      startRange: g ? [Math.min(...Array.from(g.getAttribute('aStart').array.slice(0, 2000))).toFixed(2), Math.max(...Array.from(g.getAttribute('aStart').array.slice(0, 2000))).toFixed(2)] : null,
-      posRange: g ? [Math.min(...Array.from(g.getAttribute('aPos').array.slice(0, 6000))).toFixed(2), Math.max(...Array.from(g.getAttribute('aPos').array.slice(0, 6000))).toFixed(2)] : null,
-    };
-    const box = document.createElement('pre');
-    box.id = 'debug-box';
-    box.textContent = JSON.stringify(info);
-    document.body.appendChild(box);
-  }
   requestAnimationFrame(garden.frame);
 
   // the other flowers cost nothing until they are asked for, so warm the first

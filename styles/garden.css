@@ -4,7 +4,7 @@
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template-rows: auto 1fr auto auto;
+  grid-template-rows: auto 1fr auto auto auto;
   gap: clamp(10px, 2vh, 22px);
   padding: var(--pad);
   padding-bottom: max(var(--pad), env(safe-area-inset-bottom));
@@ -474,7 +474,7 @@ body.is-swapping .app {
 @media (min-width: 860px) {
   .app {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto 1fr auto auto;
+    grid-template-rows: auto 1fr auto auto auto;
   }
 
   .bar {

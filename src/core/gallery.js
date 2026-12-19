@@ -128,8 +128,8 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     }
     const framed = data.count
       ? {
-          halfHeight: Math.max(0.12, (maxY - minY) / 2) * 1.08,
-          halfWidth: Math.max(0.12, maxR) * 1.12,
+          halfHeight: Math.max(0.12, (maxY - minY) / 2) * 1.42,
+          halfWidth: Math.max(0.12, maxR) * 1.5,
           centerY: (maxY + minY) / 2,
         }
       : {};
