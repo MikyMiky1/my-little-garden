@@ -273,12 +273,21 @@ const DETAIL_SLOTS = typeof window !== 'undefined' && window.innerWidth < 700 ? 
 const DETAIL_CELL = 0.11; // spatial bucket, world units
 const DETAIL_NEAR = 3.0; // camera distance at which detail switches on
 const DETAIL_MIN_PX = 20; // a card shorter than this on screen keeps the atlas
+/**
+ * The size of a detail card's texture, and the most pixels it is ever allowed
+ * to cover. A card drawn wider than its own texture is magnified, and a
+ * magnified sentence is a smear: at reading zoom the text used to turn to mush
+ * exactly when it should have been at its clearest. The quad is capped at the
+ * texture's width, so the words stay sharp however far the camera goes in.
+ */
+const DETAIL_TEX_W = 1024;
+const DETAIL_MAX_PX = DETAIL_TEX_W;
 
 /** One phrase, drawn big enough to read when the card fills the viewport. */
 function detailTexture(phrase) {
   const c = document.createElement('canvas');
-  c.width = 768;
-  c.height = 192;
+  c.width = DETAIL_TEX_W;
+  c.height = DETAIL_TEX_W / 4;
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, c.width, c.height);
   ctx.textAlign = 'center';
@@ -286,8 +295,8 @@ function detailTexture(phrase) {
   ctx.fillStyle = '#ffffff';
   ctx.direction = RTL.test(phrase.text) ? 'rtl' : 'ltr';
 
-  const room = c.width - 28;
-  let size = 108;
+  const room = c.width - 32;
+  let size = 140;
   let width = 0;
   for (; size > 16; size -= 2) {
     ctx.font = `600 ${size}px ${FONT}`;
@@ -295,17 +304,28 @@ function detailTexture(phrase) {
     if (width <= room) break;
   }
   ctx.font = `600 ${size}px ${FONT}`;
-  // A sentence that still does not fit at the smallest size is left to the
-  // atlas cell, which clips it with an ellipsis at the 24px floor. Squeezed
-  // any harder the glyphs merge into a solid band, and a detail card grown to
-  // fill the screen then reads as a grey slab instead of as words.
-  if (width > room) return null;
+  // A sentence too long for the card at the smallest size is clipped with an
+  // ellipsis, exactly as the atlas cell clips it. It used to be refused, and the
+  // card then stayed on its atlas cell: at reading zoom that cell is magnified
+  // into a grey slab, which is the one thing a card must never do. Clipped and
+  // sharp beats whole and unreadable.
+  let shown = phrase.text;
+  if (width > room) {
+    const ellipsis = '\u2026';
+    let cut = shown.length;
+    while (cut > 1) {
+      shown = phrase.text.slice(0, cut) + ellipsis;
+      if (ctx.measureText(shown).width <= room) break;
+      cut -= 1;
+    }
+    width = ctx.measureText(shown).width;
+  }
   const squeeze = Math.min(1, room / Math.max(width, 1));
 
   ctx.save();
   ctx.translate(c.width / 2, c.height / 2);
   if (squeeze < 1) ctx.scale(squeeze, 1);
-  ctx.fillText(phrase.text, 0, 2);
+  ctx.fillText(shown, 0, 2);
   ctx.restore();
 
   const t = new THREE.CanvasTexture(c);
@@ -409,6 +429,13 @@ function attachDetail(mesh, geo, data, atlas) {
   }
 
   mesh.onBeforeRender = (renderer, scene, camera) => {
+    // the card-size maths is in screen pixels, so it has to know the screen: a
+    // hardcoded height was wrong on every phone and wrong again the moment the
+    // page was zoomed. Updated before any early return, so it stays true even
+    // when the detail layer is idle.
+    const viewH = renderer.domElement.clientHeight || 800;
+    if (mesh.material.uniforms.uViewH.value !== viewH) mesh.material.uniforms.uViewH.value = viewH;
+
     const now = performance.now();
     if (now - lastRun < 90) return;
     lastRun = now;
@@ -424,7 +451,7 @@ function attachDetail(mesh, geo, data, atlas) {
       return;
     }
 
-    const height = renderer.domElement.clientHeight || 800;
+    const height = viewH;
     const pxPerUnit = (height * 0.5) / (Math.tan((camera.fov * Math.PI) / 360) * Math.max(dist, 0.05));
 
     // walk out from the camera's bucket until there are enough candidates
@@ -487,7 +514,14 @@ function attachDetail(mesh, geo, data, atlas) {
       // few dozen cards grow; the rest of the flower keeps its scale.
       const prox = Math.min(1, Math.max(0, (1.6 - dist) / 1.25));
       const grow = 1 + prox * prox * 9;
-      const s0 = data.scale[i] * 1.01 * grow;
+      // never wider on screen than the texture is: past that the card is being
+      // magnified and the sentence blurs into a band of light
+      // device pixels, not CSS ones: on a phone at ratio 3 a card 400 CSS px
+      // wide is 1200 real pixels of texture being stretched from 1024
+      const pxPerPx = pxPerUnit / Math.max(near[s][0], 0.05);
+      const dpr = renderer.getPixelRatio() || 1;
+      const roomPx = DETAIL_MAX_PX / (pxPerPx * dpr);
+      const s0 = Math.min(data.scale[i] * 1.01 * grow, roomPx);
       quad.scale.set(s0, s0 / aspect, 1);
       quad.visible = true;
     }
@@ -618,6 +652,7 @@ const vertexShader = /* glsl */ `
   uniform float uTime;
   uniform float uCardAspect;
   uniform vec2 uCell;
+  uniform float uViewH;
   uniform vec3 uLight;
   uniform float uRim;
   uniform float uKeyLow;
@@ -706,7 +741,7 @@ const vertexShader = /* glsl */ `
     // how tall this card is on screen, 0 = a speck, 1 = comfortably large.
     // small cards get their alpha lifted so a distant petal stays a surface
     float ndcH = (s / uCardAspect) * projectionMatrix[1][1] / max(-mv.z, 0.0001);
-    vPx = clamp(ndcH * 0.5 * 900.0 / 14.0, 0.0, 1.0);
+    vPx = clamp(ndcH * 0.5 * uViewH / 14.0, 0.0, 1.0);
     // A card this small is sampled from the mip chain, so what it shows is its
     // cell's mean ink. On a densely inked cell that mean clears the discard test
     // everywhere, and the card stops being a sentence: it becomes a flat plate of
@@ -788,6 +823,7 @@ export function createField(data, atlas, options = {}) {
       uTime: { value: 0 },
       uCardAspect: { value: CELL_W / CELL_H },
       uCell: { value: new THREE.Vector2(atlas.cells[0]?.su ?? CELL_W / 512, atlas.cells[0]?.sv ?? CELL_H / 512) },
+      uViewH: { value: (typeof window !== 'undefined' && window.innerHeight) || 900 },
     uPlateCover: { value: PLATE_COVER },
     uPlatePx: { value: PLATE_PX },
       uLight: { value: options.light ?? new THREE.Vector3(0.35, 0.72, 0.6).normalize() },
