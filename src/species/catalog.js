@@ -372,7 +372,7 @@ export const SPECIES = [
     petal: { shape: 'none', count: [0, 0], layers: 0, curl: 0, twist: 0 },
     centre: { type: 'stamens', size: 0.14 },
     stem: { form: 'arching', leaves: 3, leaf: 'blade' },
-    s: { bossForm: 'stamens', collar: 3, bossHeight: 0.12 },
+    s: { bossForm: 'stamens', collar: 3, bossHeight: 0.12, bossScale: 1.25 },
   },
   {
     id: 'pasque-flower', name: 'Pasque Flower', arch: 'A10', palette: 'violet',
@@ -380,7 +380,7 @@ export const SPECIES = [
     petal: { shape: 'none', count: [0, 0], layers: 0, curl: 0, twist: 0 },
     centre: { type: 'stamens', size: 0.16 },
     stem: { form: 'erect', leaves: 3, leaf: 'needle' },
-    s: { bossForm: 'feathery', collar: 5, bossHeight: 0.2 },
+    s: { bossForm: 'feathery', collar: 5, bossHeight: 0.2, bossScale: 1.6 },
   },
   {
     id: 'meadow-rue', name: 'Meadow Rue', arch: 'A10', palette: 'acid',

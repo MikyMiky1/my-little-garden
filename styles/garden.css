@@ -544,6 +544,10 @@ body.is-swapping .app {
   width: 10px;
 }
 
+.bloom__count {
+  display: none;
+}
+
 .bloom {
   text-transform: none !important;
   letter-spacing: 0.04em !important;
@@ -594,6 +598,14 @@ body.is-swapping .app {
     min-width: 0;
     max-width: 58px;
     padding: 6px 6px !important;
+  }
+  /* a phone has room for which bloom of how many, not its name */
+  .bloom__name {
+    display: none;
+  }
+  .bloom__count {
+    display: inline;
+    letter-spacing: 0.06em;
   }
   .speed__value {
     min-width: 24px;

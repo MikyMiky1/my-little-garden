@@ -282,7 +282,10 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
 
     /** Which bloom of how many this flower is performing. */
     setBloom(name, index, total) {
-      el.bloom.textContent = name;
+      // the name is worth the room on a wide screen; on a phone the count is
+      // what fits, and the aria-label carries the whole story either way
+      el.bloom.innerHTML = `<span class="bloom__name">${name}</span>`
+        + `<span class="bloom__count">${index + 1}/${total}</span>`;
       el.bloom.setAttribute('aria-label', `Bloom ${index + 1} of ${total}: ${name}. Play the next one.`);
     },
 
@@ -300,6 +303,10 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
       document.body.classList.toggle('is-ready', ready);
       el.boot.classList.toggle('is-gone', ready);
     },
+
+    openWords,
+    closeWords,
+    isWordsOpen,
 
     setSwapping(on) {
       document.body.classList.toggle('is-swapping', on);

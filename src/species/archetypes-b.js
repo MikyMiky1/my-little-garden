@@ -501,14 +501,16 @@ export const A19 = (s, sp, ctx) => {
     const shrink = 1 - f * 0.35;
 
     for (let i = 0; i < count; i++) {
-      // two lips: an upper hood and a lower lip, on opposite sides
-      const a = (i / count) * TAU + n * 0.9;
+      // two lips: an upper hood and a lower lip, on opposite sides. The whorl
+      // keeps to two ranks rather than ringing the stem, which is what makes
+      // a salvia a spike and not a fuzzy ball
+      const a = (i % 2) * Math.PI + n * 0.55 + (rng() - 0.5) * 0.5;
       petal(s, {
         base: at,
         angle: a,
         tilt: sp.s.lip === 'hooded' ? 0.6 : 1.1,
-        length: 0.11 * k * shrink,
-        width: 0.05 * k * shrink,
+        length: 0.16 * k * shrink,
+        width: 0.08 * k * shrink,
         curl: sp.petal.curl,
         twist: sp.petal.twist,
         shape: sp.petal.shape,
@@ -521,8 +523,8 @@ export const A19 = (s, sp, ctx) => {
         base: at,
         angle: a + Math.PI,
         tilt: 1.8,
-        length: 0.09 * k * shrink,
-        width: 0.06 * k * shrink,
+        length: 0.13 * k * shrink,
+        width: 0.09 * k * shrink,
         curl: sp.petal.curl * 0.7,
         twist: sp.petal.twist,
         shape: sp.petal.shape,

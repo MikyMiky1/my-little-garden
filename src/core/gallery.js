@@ -207,8 +207,10 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     }
     const framed = data.count
       ? {
-          halfHeight: Math.max(0.12, (maxY - minY) / 2) * 1.42,
-          halfWidth: Math.max(0.12, maxR) * 1.5,
+          // a phone is the narrow axis: too much margin and a flower the
+          // width of the screen is only a smudge in the middle of it
+          halfHeight: Math.max(0.12, (maxY - minY) / 2) * 1.18,
+          halfWidth: Math.max(0.12, maxR) * 1.18,
           centerY: (maxY + minY) / 2,
         }
       : {};

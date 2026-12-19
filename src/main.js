@@ -55,6 +55,12 @@ const fromHash = (location.hash || '').replace('#', '');
 const initial = REGISTRY[fromHash] ? fromHash : ORDER[0];
 
 // ?t=12 jumps straight to that second of the performance, handy for a link or a screenshot
+// ?panel=words opens the words editor straight away, so a link can invite
+// someone to put their own words in rather than describe where to click
+if (params.get('panel') === 'words') {
+  requestAnimationFrame(() => hud.openWords());
+}
+
 const jump = Number(params.get('t'));
 const frozen = params.has('freeze');
 

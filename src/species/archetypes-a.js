@@ -651,11 +651,23 @@ export const A10 = (s, sp, ctx) => {
         shade: 0.8,
       });
     } else {
+      // a feathery boss is a brush on top of a body: dots alone read as dust
+      if (boss === 'feathery') {
+        centre(s, {
+          type: 'stamens',
+          at: [at[0], at[1] + sp.s.bossHeight * k * 0.6, at[2]],
+          radius: sp.centre.size * k * 1.5 * (sp.s.bossScale || 1),
+          colors: [pal.stops[1], pal.stops[3]],
+          start: 0.4,
+        });
+      }
       centre(s, {
         type: boss === 'feathery' ? 'seedhead' : 'stamens',
         at: [at[0], at[1] + sp.s.bossHeight * k, at[2]],
-        // a boss of stamens is the whole flower here, so it carries the frame
-        radius: sp.centre.size * k * 2.2,
+        // a boss of stamens is the whole flower here, so it carries the frame;
+        // a species with no petals at all needs it larger still to read at
+        // phone width
+        radius: sp.centre.size * k * 2.2 * (sp.s.bossScale || 1),
         colors: [pal.stops[1], pal.stops[3]],
         start: 0.44,
       });

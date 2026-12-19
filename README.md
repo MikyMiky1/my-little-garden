@@ -1,6 +1,6 @@
 # my little garden
 
-Twenty-three flowers, each one grown out of the same sentence: *I love you*, in
+A hundred flowers, each one grown out of the same sentence: *I love you*, in
 136 languages. One WebGL scene, no build step, no framework, no images.
 
 **Live:** https://mikymiky1.github.io/my-little-garden/
@@ -9,82 +9,207 @@ Twenty-three flowers, each one grown out of the same sentence: *I love you*, in
 
 Every flower is made of cards. A card is a flat rectangle carrying one
 rasterised sentence, and all of them in a flower share one texture atlas, so a
-flower of eighty thousand cards is a single draw call. The shape of the flower
-is the arrangement of the cards, not a mesh: petals are surfaces filled with
-cards, stems are curves with cards rolled around them, seeds are loose marks.
+flower of thirteen thousand cards is a single draw call. The shape of the
+flower is the arrangement of the cards, not a mesh: petals are surfaces filled
+with cards, stems are curves with cards rolled around them, seeds are loose
+marks.
 
-Twenty-three designs share that one material and still read as different
-flowers, because what changes is the geometry: a spiral of seeds and a ring of
-rays, a cup of six petals, a spire of whorls, a hundred filaments, a clock of
-seeds, a barrel of spines with a crown on top.
+A hundred flowers share that one material and still read as different flowers,
+because what changes is the geometry: a spiral of seeds and a ring of rays, a
+cup of six petals, a spire of whorls, a hundred filaments, a clock of seeds, a
+barrel of spines with a crown on top.
 
-## The flowers
+Twenty-three of them are hand-built, one module each, in `src/flowers/`. The
+other seventy-seven are grown from data in `src/species/catalog.js` by twenty
+archetype builders. The garden, the deck and the renderer treat both kinds the
+same way.
 
-Rose · Open Rose · Spider Lily · Sunflower · Cherry Blossom · Tulip · Iris ·
-Dandelion · Water Lily · Orchid · Lavender · Poppy · Bird of Paradise ·
-Moonflower · Protea · Wisteria · Hibiscus · Passionflower · Anemone ·
-Bluebell · Cactus Flower · Glass Flower · Ember
+## The catalog
+
+**77 species · 20 structural archetypes · at most 5 per archetype, at least 3**
+
+An archetype is a structural system: its own petal or bract anatomy, its own
+centre or inflorescence construction, its own stem and leaf habit, its own
+bloom habit. Colour, scale and rotation are variation axes and never count as
+an archetype. Two species in the same archetype must differ in a way you can
+name without mentioning colour, which is what `structuralSignature` in
+`src/species/catalog.js` encodes and what the tests check.
+
+| # | Archetype | Species |
+|---|---|---|
+| A1 | Composite disc + ray florets | 5 |
+| A2 | Spherical filament puff | 4 |
+| A3 | Pendant fused trumpet | 4 |
+| A4 | Orchid: lip + column | 4 |
+| A5 | Iris: three falls + three standards | 3 |
+| A6 | Papery crinkled cup | 4 |
+| A7 | Vertical spike of small blooms | 5 |
+| A8 | Pendant bells | 4 |
+| A9 | Umbel of tiny florets | 5 |
+| A10 | Stamen boss, no petals | 3 |
+| A11 | Globe of overlapping bracts | 4 |
+| A12 | Spadix + spathe | 3 |
+| A13 | Capitulum of tubular florets only | 3 |
+| A14 | Vertical column of bracts with florets | 4 |
+| A15 | Succulent rosette + scape | 4 |
+| A16 | Leafless scape of tepals in two whorls | 4 |
+| A17 | Pompom of imbricate petals | 4 |
+| A18 | Star of wide tepals | 4 |
+| A19 | Verticillaster tiers | 3 |
+| A20 | Pappus seed clock | 3 |
+
+The full table, species by species, with each one's structural system, its
+difference from its neighbours, its bloom habit and its family, is in
+[docs/taxonomy.md](docs/taxonomy.md).
+
+A species is a data entry, not a module:
+
+```js
+{
+  id: 'pasque-flower', name: 'Pasque Flower', arch: 'A10', palette: 'violet',
+  bloom: 'single', stage: 'open', scale: [0.5, 0.7], height: 0.4,
+  petal: { shape: 'none', count: [0, 0], layers: 0, curl: 0, twist: 0 },
+  centre: { type: 'stamens', size: 0.16 },
+  stem: { form: 'erect', leaves: 3, leaf: 'needle' },
+  s: { bossForm: 'feathery', collar: 5, bossHeight: 0.2, bossScale: 1.6 },
+}
+```
+
+## Seven blooms per flower
+
+Each flower performs one of seven bloom animations: `stem-out` (the plant
+grows, then the flower opens from the outside in), `tip-in`, `outside-in`,
+`heart-out`, `bottom-up`, `spiral` and `together`. They are timing rewrites of
+the same packed geometry in `src/core/bloom.js`, so a variant costs no extra
+cards.
+
+A visit picks one per flower from a per-visit nonce, so the same flower opens
+differently on a different visit while a replay or a step back stays the same
+performance. `?bloom=3` starts the page on a chosen one, and the button in the
+transport row cycles them.
+
+## The words
+
+There is one pool of phrases, and every card samples it. That is the whole
+model: cards do not carry text of their own.
+
+The **words** panel edits the pool, and the change is live: type a line, and
+every card pointing at that phrase redraws. A name and a quote join the same
+pool as two more entries, so they come up in rotation with the rest of the
+lines rather than sitting in a card or a flower of their own. That is
+deliberate: the garden is made of one repeated sentence, and a name dropped
+into a fixed slot would make it a different object.
+
+The pool can arrive in the link:
+
+```
+?words=the%20garden%20remembers%0Awhat%20the%20summer%20said&name=Miky&quote=for%20you
+?panel=words      open the editor on load, ready to type
+```
+
+Lines are separated by `%0A`.
+
+### Text at the edge of a cell
+
+A cell is 384px wide. A phrase is drawn at the size that fills the cell, and it
+shrinks to fit down to a floor of **24px**, which is 1/16 of the cell width.
+Below that floor it stops shrinking and is clipped with an ellipsis, so no
+phrase can spill outside its card however long it is. 24px is the floor because
+it is the smallest size at which a whole cell is still legible on a 390px
+screen when the camera is close enough to read it; anything smaller turns into
+texture rather than words.
+
+## Kept on the device, or not at all
+
+Words are stored in `localStorage` under one key, on that device and in that
+browser. Every read and every write is wrapped, and a failure is swallowed: in
+a private window, or with storage disabled, the words live in memory for the
+session and are simply gone on reload. There is no save indicator and no error
+message, because there is nothing the visitor could do about it and nothing was
+lost that they typed a second ago. Nothing else about the visit is stored
+except the per-visit bloom nonce in `sessionStorage`, which is also wrapped.
 
 ## Controls
 
 - drag to orbit, scroll or pinch to zoom
-- arrow keys or a sideways flick to move between flowers, space to pause, `r` to replay, `g` for the garden
-- `#sunflower` in the URL picks a flower; `?t=12` jumps to that second, `?freeze` holds the frame
+- `←` / `→` or a sideways flick to move between flowers, `space` to pause
+- `,` and `.` step the performance back and forward by a second, `[` and `]`
+  change the speed from 0.25× to 3×
+- `b` cycles the bloom animation, `w` opens the words panel, `esc` closes a panel
+- `r` replays, `g` opens the garden, `#sunflower` in the URL picks a flower,
+  `?t=12` jumps to that second, `?freeze` holds the frame
+
+## Screen sizes
+
+The phone is the first screen this is designed for, at 390px wide, and the
+layout is checked there at every step. It is also checked at 430px and at
+1280px wide. Tablet widths are not yet checked.
+
+Two things change at phone width rather than merely getting smaller: the bloom
+button shows which bloom of how many (`3/7`) instead of its name, and the
+transport row tightens its gaps so all of it stays on one line.
+
+A flower is judged as a silhouette first: if you cannot name it without the
+colour, it is not finished. That standard is why the camera margin is tight
+(1.18× the flower's own half-extent): a wide flower on a narrow screen fills
+the width, and any more margin turns it into a smudge in the middle.
+
+## Cost
+
+About 218,000 cards across the seventy-seven catalog species; the smallest
+flower is 489 cards and the largest 13,409. Every flower is one draw call and
+one atlas. Quality steps down on a slow frame by lowering the pixel ratio, and
+the cards coarsen with it.
 
 ## Layout
 
 ```
 index.html              the page, its meta tags and the import map
 styles/base.css         tokens, reset, type
-styles/garden.css       the hud, the deck, the garden panel
+styles/garden.css       the hud, the deck, the panels, the breakpoints
 src/main.js             boot: engine, hud, garden, keyboard, routing
-src/core/engine.js      renderer, camera, orbit, bloom, framing
-src/core/cards.js       the atlas, the card builder, the instanced mesh, the detail layer
-src/core/shapes.js      the shape vocabulary: sheet, rope, dots, blade
-src/core/flower.js      defineFlower: the defaults every flower shares
-src/core/gallery.js     which flower is planted, its timeline, the swap
-src/core/hud.js         the page furniture
-src/core/phrases.js     the sentence in 136 languages
-src/core/math.js        vectors, quaternions, the seeded rng, spirals
-src/core/color.js       ramps and nudges
-src/flowers/index.js    the registry: one line per flower
-src/flowers/<id>.js     one flower each
+src/core/engine.js      renderer, camera, controls, bloom pass, framing
+src/core/cards.js       the atlas, the text cells, the instanced field
+src/core/shapes.js      petals, cups, surfaces, stems as cards
+src/core/bloom.js       the seven bloom variants
+src/core/gallery.js     the deck: selection, timing, transport, words
+src/core/hud.js         the page furniture and the two panels
+src/core/phrases.js     the sentence pool
+src/flowers/            the twenty-three hand-built flowers
+src/species/catalog.js  the seventy-seven species as data
+src/species/archetypes-a.js, -b.js   the twenty structural builders
+src/species/parts.js    petals, centres, stems, leaves
+docs/taxonomy.md        every species, its system and its neighbours
+tests/                  the checks below
 ```
 
-## Adding a flower
+## Tests
 
-Copy `src/flowers/_template.js` to `src/flowers/dahlia.js`, change what is in
-it, and add one line to `src/flowers/index.js`. Nothing in the renderer, the
-page or the shaders changes.
+```sh
+node --test tests/catalog.test.mjs     # 14 checks: ids, archetypes, palettes,
+                                       # signatures, distinctness, seeds
+```
 
-A flower declares a name, a line under the name, the line it closes on, the
-phrases it is made of, and a `sculpt(s)` step. `s` is the shape vocabulary:
+The rest need a browser, because three.js cannot be imported in node. Serve the
+folder and open:
 
-| call | what it makes |
-| --- | --- |
-| `s.sheet({ surface, size, color })` | fills a parametric surface with cards; the normal is worked out from the surface if you don't give one |
-| `s.rope({ curve, size, color })` | lays cards along a curve and rolls them around it |
-| `s.dots({ count, at, size, color, mark })` | loose marks: seeds, spores, embers |
-| `s.blade({ at, dir, length, width, color })` | a leaf |
+- `tests/smoke.html` builds all seventy-seven, asserts every one builds, every
+  silhouette is unique and every build is reproducible from its seed, then
+  prints the card counts
+- `tests/atlas.html` renders text cells at their extremes: a short line at full
+  size, a long line shrunk to the floor, a longer line clipped with an ellipsis
+- `tests/a11y.html` opens and closes both panels and asserts where focus lands,
+  that a closed panel is `inert` and `aria-hidden`, and that nothing focused is
+  left inside it
+- `tests/debug.html?id=<species>&pitch=&yaw=&zoom=` one species, one fixed
+  camera, with the numbers the framing depends on
 
-`size` is the width of one card in world units. The number of cards is derived
-from the surface, so a flower never counts them itself.
+```sh
+python3 -m http.server 8811     # then open http://127.0.0.1:8811/
+```
 
-## Notes on the rendering
+## What it is not
 
-- Cards are drawn with `alphaTest` rather than blending: no sorting, crisp
-  glyphs, and the whole flower is one instanced draw.
-- When the camera comes close, the nearest cards are swapped for individually
-  rendered high resolution sentences, so a petal becomes readable text as you
-  zoom in. The pool is fixed, so the cost does not grow with the zoom.
-- A phone gets slightly larger, fewer cards, one quality step down if it is
-  struggling, and no orbit damping. Reduced motion starts the flower at its
-  last stage instead of growing it.
-- Framing is computed from the flower's own bounding box, so no flower has to
-  declare how big it is.
-
-## Running it
-
-Any static server. `python3 -m http.server` in the project root is enough; the
-page loads three.js from a CDN through an import map, so there is nothing to
-install and nothing to build.
+No accounts, no server, no analytics, no fonts to download, no images. Nothing
+leaves the page: the words you type stay in that browser. It is a garden you
+can send to one person, which is the whole point.

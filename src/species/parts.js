@@ -315,9 +315,9 @@ export function centre(s, o) {
 
   if (type === 'seedhead') {
     s.dots({
-      count: 46,
+      count: 84,
       mark: 'dot',
-      size: 0.03,
+      size: 0.034,
       at: (t, i) => {
         const a = i * 2.39996;
         const r = radius * Math.sqrt(t);
