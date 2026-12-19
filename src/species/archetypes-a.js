@@ -1,6 +1,6 @@
 import { TAU, rand, clamp, norm, fibonacciSphere } from '../core/math.js';
 import { ramp, mix } from '../core/color.js';
-import { petal, stem, centre, bud } from './parts.js';
+import { petal, stem, centre, bud, cup } from './parts.js';
 
 /**
  * Archetypes A1 to A10.
@@ -450,52 +450,70 @@ export const A7 = (s, sp, ctx) => {
 
 export const A8 = (s, sp, ctx) => {
   const { pal, k, rng } = ctx;
-  const info = stemOf(s, sp, ctx, { bend: 0.3 });
+  const info = stemOf(s, sp, ctx, { bend: 0.34 });
   const bells = sp.s.bells || 5;
+  const form = sp.s.bellForm;
 
   for (let b = 0; b < bells; b++) {
-    const t = 0.36 + (b / bells) * 0.6;
+    const t = 0.34 + (b / bells) * 0.64;
     const at = info.at(t);
-    const drop = (0.08 + (b / bells) * 0.06) * k;
-    const bell = [at[0] + 0.09 * k, at[1] - drop, at[2] + 0.04 * k];
-    const shrink = 1 - (b / bells) * 0.3;
-    const petals = Math.max(4, countOf(sp, rng));
+    const shrink = 1 - (b / bells) * 0.28;
+    const drop = (0.1 + (b / bells) * 0.08) * k;
+    const bell = [at[0] + 0.1 * k, at[1] - drop, at[2] + 0.05 * k];
+    const mouth = (form === 'tiny' ? 0.1 : form === 'star-mouth' ? 0.2 : 0.15) * k * shrink;
 
+    // the stalk the bell hangs from
     s.rope({
-      curve: (u) => ({ p: [at[0] + u * 0.06 * k, at[1] - u * drop, at[2] + u * 0.03 * k], tangent: [0.2, -1, 0] }),
-      steps: 3,
-      size: 0.012,
-      sides: 1,
+      curve: (u) => ({ p: [at[0] + u * 0.1 * k, at[1] - u * drop, at[2] + u * 0.05 * k], tangent: [0.6, -1, 0.3] }),
+      steps: 6,
+      size: 0.012 * k,
+      sides: 2,
       color: () => pal.stem,
       start: 0.3 + (b / bells) * 0.2,
       span: 0.14,
     });
 
-    for (let p = 0; p < petals; p++) {
-      const a = (p / petals) * TAU;
-      const form = sp.s.bellForm;
-      petal(s, {
-        base: bell,
-        angle: a,
-        tilt: sp.s.hangAngle,
-        length: 0.21 * k * shrink * (form === 'tiny' ? 0.7 : 1),
-        width: 0.16 * k * shrink * (form === 'star-mouth' ? 1.3 : 1),
-        curl: sp.petal.curl,
-        twist: sp.petal.twist,
-        shape: sp.petal.shape,
-        size: 0.013,
-        color: (u, v) =>
-          form === 'checkered'
-            ? ramp([pal.stops[0], pal.stops[2], pal.stops[1], pal.stops[3]], (u * 3 + v * 2) % 1)
-            : ramp(pal.stops, 0.3 + v * 0.6),
-        start: 0.44 + (b / bells) * 0.2,
-        span: 0.18,
-        shade: (u, v) => 0.5 + 0.6 * v,
-      });
+    // the bell itself: a real cup, not a ring of petals round a point
+    const hang = sp.s.hangAngle >= 1.6;
+    cup(s, {
+      at: bell,
+      dir: hang ? [0.16, -1, 0.08] : [0.3, -1, 0.16],
+      mouth,
+      depth: mouth * (form === 'star-mouth' ? 0.9 : 1.6),
+      flare: form === 'star-mouth' ? 2.6 : 1.5,
+      lobes: 5,
+      color: (u, v) =>
+        form === 'checkered'
+          ? ramp([pal.stops[0], pal.stops[2], pal.stops[1], pal.stops[3]], (u * 3 + v * 2) % 1)
+          : ramp(pal.stops, 0.25 + v * 0.65),
+      size: 0.02,
+      start: 0.42 + (b / bells) * 0.2,
+      span: 0.18,
+    });
+
+    // the little skirt of reflexed tips at the mouth
+    if (form === 'star-mouth' || form === 'checkered') {
+      const tips = Math.max(4, countOf(sp, rng));
+      for (let p = 0; p < tips; p++) {
+        petal(s, {
+          base: [bell[0], bell[1] - mouth * 1.5, bell[2]],
+          angle: (p / tips) * TAU,
+          tilt: 2.5,
+          length: mouth * 0.6,
+          width: mouth * 0.45,
+          curl: sp.petal.curl,
+          twist: sp.petal.twist,
+          shape: sp.petal.shape,
+          size: 0.014,
+          color: (u, v) => ramp(pal.stops, 0.5 + v * 0.5),
+          start: 0.56 + (b / bells) * 0.2,
+          span: 0.14,
+        });
+      }
     }
 
-    if (sp.centre.type !== 'none') {
-      centre(s, { type: sp.centre.type, at: [bell[0], bell[1] - 0.05 * k, bell[2]], radius: 0.03 * k, colors: [pal.stops[2], pal.stops[3]], start: 0.52 });
+    if (sp.centre.type !== 'none' && sp.centre.type !== 'disc') {
+      centre(s, { type: sp.centre.type, at: [bell[0], bell[1] - mouth * 1.4, bell[2]], radius: mouth * 0.35, colors: [pal.stops[2], pal.stops[3]], start: 0.52 });
     }
   }
 };
@@ -636,7 +654,8 @@ export const A10 = (s, sp, ctx) => {
       centre(s, {
         type: boss === 'feathery' ? 'seedhead' : 'stamens',
         at: [at[0], at[1] + sp.s.bossHeight * k, at[2]],
-        radius: sp.centre.size * k,
+        // a boss of stamens is the whole flower here, so it carries the frame
+        radius: sp.centre.size * k * 2.2,
         colors: [pal.stops[1], pal.stops[3]],
         start: 0.44,
       });

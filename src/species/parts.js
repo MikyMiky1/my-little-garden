@@ -133,7 +133,7 @@ export function stem(s, o) {
     bend = 0.12,
     form = 'erect',
     color = '#4a6b34',
-    thickness = 0.05,
+    thickness = 0.06,
     leaves = 2,
     leafShape = 'blade',
     leafColor = '#5f7a3c',
@@ -171,7 +171,7 @@ export function stem(s, o) {
       // a dotted line
       steps: Math.max(30, Math.round(height * 150)),
       size: thickness,
-      sides: 3,
+      sides: 4,
       taper: (t) => 1 - t * 0.35,
       color: (t) => (typeof color === 'function' ? color(t) : color),
       start,
@@ -207,6 +207,57 @@ export function stem(s, o) {
   return { top: path(1), at: path };
 }
 
+/**
+ * A cup hanging or standing from a point: the shape a bell, a trumpet or a
+ * morning glory tube actually is. A ring of petals round a point reads as a
+ * star; a surface with a throat and a mouth reads as a bell.
+ */
+export function cup(s, o) {
+  const {
+    at = [0, 0.8, 0],
+    dir = [0, -1, 0],
+    mouth: mouthIn = 0.12,
+    depth: depthIn = 0.2,
+    flare = 1.5,
+    lobes = 5,
+    color,
+    size = 0.022,
+    start = 0.4,
+    span = 0.2,
+    scallop = 0.12,
+  } = o;
+
+  const mouth = mouthIn * BLOOM;
+  const depth = depthIn * BLOOM;
+  const axis = norm(dir);
+  const side = norm(cross(axis, [0, 0, 1]));
+  const other = norm(cross(side, axis));
+
+  s.sheet({
+    size,
+    u: [0, 1],
+    v: [0.02, 1],
+    surface: (u, v) => {
+      const a = u * TAU;
+      // narrow at the throat, flaring at the mouth, scalloped by the lobes
+      const r = mouth * Math.pow(v, 1 / flare) * (1 + scallop * Math.cos(a * lobes));
+      const drop = depth * v;
+      return {
+        p: [
+          at[0] + axis[0] * drop + (side[0] * Math.cos(a) + other[0] * Math.sin(a)) * r,
+          at[1] + axis[1] * drop + (side[1] * Math.cos(a) + other[1] * Math.sin(a)) * r,
+          at[2] + axis[2] * drop + (side[2] * Math.cos(a) + other[2] * Math.sin(a)) * r,
+        ],
+        up: axis,
+      };
+    },
+    color: (u, v) => (typeof color === 'function' ? color(u, v) : color),
+    start,
+    span,
+    shade: (u, v) => 0.5 + 0.5 * v,
+  });
+}
+
 /** The middle of the flower. Six kinds, because one sphere reads as one flower. */
 export function centre(s, o) {
   const {
@@ -223,7 +274,7 @@ export function centre(s, o) {
 
   if (type === 'stamens') {
     // a brush of threads with anthers on the ends
-    const threads = 16;
+    const threads = 30;
     for (let i = 0; i < threads; i++) {
       const a = (i / threads) * TAU + 0.4;
       const lean = rand(s.rnd, 0.15, 0.45);
@@ -231,27 +282,27 @@ export function centre(s, o) {
         curve: (t) => ({
           p: [
             at[0] + Math.cos(a) * t * radius * lean * 2,
-            at[1] + t * radius * 2.4,
+            at[1] + t * radius * 3.2,
             at[2] + Math.sin(a) * t * radius * lean * 2,
           ],
           tangent: [Math.cos(a) * lean, 1, Math.sin(a) * lean],
         }),
-        steps: 4,
-        size: 0.011,
-        sides: 1,
+        steps: 5,
+        size: 0.022,
+        sides: 2,
         color: () => ramp(colors, 0.5),
         start: start + (i / threads) * 0.05,
         span: 0.16,
       });
       s.dots({
-        count: 1,
+        count: 3,
         mark: 'grain',
-        size: 0.022,
-        at: () => ({
+        size: 0.042,
+        at: (u) => ({
           p: [
-            at[0] + Math.cos(a) * radius * lean * 2,
-            at[1] + radius * 2.4,
-            at[2] + Math.sin(a) * radius * lean * 2,
+            at[0] + Math.cos(a) * radius * lean * 2 + (u - 0.5) * 0.02,
+            at[1] + radius * 3.2 - Math.abs(u - 0.5) * 0.02,
+            at[2] + Math.sin(a) * radius * lean * 2 + (u - 0.5) * 0.02,
           ],
         }),
         color: () => ramp(colors, 1),
