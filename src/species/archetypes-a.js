@@ -458,13 +458,9 @@ export const A8 = (s, sp, ctx) => {
     const t = 0.34 + (b / bells) * 0.64;
     const at = info.at(t);
     const shrink = 1 - (b / bells) * 0.28;
-    const drop = (0.13 + (b / bells) * 0.1) * k;
-    // bells alternate left and right of the stem so they hang as a row and not
-    // as one mass
-    const side = b % 2 === 0 ? 1 : -1;
-    const bell = [at[0] + side * (0.06 + b * 0.03) * k, at[1] - drop, at[2] + 0.05 * k];
-    const mouth = (form === 'tiny' ? 0.1 : form === 'star-mouth' ? 0.2 : 0.15) * k * shrink
-      * (sp.s.bellScale || 1);
+    const drop = (0.1 + (b / bells) * 0.08) * k;
+    const bell = [at[0] + 0.1 * k, at[1] - drop, at[2] + 0.05 * k];
+    const mouth = (form === 'tiny' ? 0.1 : form === 'star-mouth' ? 0.2 : 0.15) * k * shrink;
 
     // the stalk the bell hangs from
     s.rope({

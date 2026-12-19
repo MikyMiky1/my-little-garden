@@ -292,11 +292,11 @@ export const SPECIES = [
   /* ------------------------------------------------ A8 pendant bells (4) */
   {
     id: 'bluebell-bells', name: 'Bluebell', arch: 'A8', palette: 'sky',
-    bloom: 'hanging', stage: 'open', scale: [0.75, 0.95], height: 0.8,
+    bloom: 'hanging', stage: 'open', scale: [0.6, 0.8], height: 0.8,
     petal: { shape: 'lance', count: [6, 7], layers: 2, curl: 0.7, twist: 0.1 },
     centre: { type: 'none', size: 0 },
     stem: { form: 'arching', leaves: 2, leaf: 'strap' },
-    s: { bellForm: 'curl', hangAngle: 1.9, bells: 4, bellScale: 1.15 },
+    s: { bellForm: 'curl', hangAngle: 1.9, bells: 6 },
   },
   {
     id: 'campanula', name: 'Campanula', arch: 'A8', palette: 'violet',
