@@ -254,7 +254,7 @@ export const SPECIES = [
     petal: { shape: 'linear', count: [6, 7], layers: 2, curl: 0.3, twist: 0.2 },
     centre: { type: 'cluster', size: 0.03 },
     stem: { form: 'erect', leaves: 3, leaf: 'needle' },
-    s: { floretForm: 'bilabiate', openOrder: 'bottom-up', tiers: 9 },
+    s: { floretForm: 'bilabiate', openOrder: 'bottom-up', tiers: 11, profile: 'club' },
   },
   {
     id: 'foxglove-spire', name: 'Foxglove', arch: 'A7', palette: 'blush',
@@ -262,7 +262,7 @@ export const SPECIES = [
     petal: { shape: 'lance', count: [5, 6], layers: 1, curl: 0.62, twist: 0.1 },
     centre: { type: 'none', size: 0 },
     stem: { form: 'erect', leaves: 4, leaf: 'blade' },
-    s: { floretForm: 'tubular', openOrder: 'bottom-up', tiers: 11, oneSided: true },
+    s: { floretForm: 'tubular', openOrder: 'bottom-up', tiers: 12, oneSided: true, profile: 'droop' },
   },
   {
     id: 'blazing-star', name: 'Blazing Star', arch: 'A7', palette: 'coral',
@@ -278,7 +278,7 @@ export const SPECIES = [
     petal: { shape: 'orbicular', count: [5, 6], layers: 1, curl: 0.4, twist: 0.04 },
     centre: { type: 'cluster', size: 0.03 },
     stem: { form: 'erect', leaves: 3, leaf: 'round' },
-    s: { floretForm: 'flat', openOrder: 'even', tiers: 14, woolly: true },
+    s: { floretForm: 'flat', openOrder: 'even', tiers: 16, woolly: true, profile: 'column' },
   },
   {
     id: 'delphinium-spike', name: 'Delphinium', arch: 'A7', palette: 'sky',
@@ -286,7 +286,7 @@ export const SPECIES = [
     petal: { shape: 'spatulate', count: [5, 6], layers: 2, curl: 0.5, twist: 0.12 },
     centre: { type: 'cluster', size: 0.03 },
     stem: { form: 'erect', leaves: 3, leaf: 'blade' },
-    s: { floretForm: 'spurred', openOrder: 'bottom-up', tiers: 10, hooded: true },
+    s: { floretForm: 'spurred', openOrder: 'bottom-up', tiers: 7, hooded: true, profile: 'candelabra' },
   },
 
   /* ------------------------------------------------ A8 pendant bells (4) */
@@ -296,7 +296,7 @@ export const SPECIES = [
     petal: { shape: 'lance', count: [6, 7], layers: 2, curl: 0.7, twist: 0.1 },
     centre: { type: 'none', size: 0 },
     stem: { form: 'arching', leaves: 2, leaf: 'strap' },
-    s: { bellForm: 'curl', hangAngle: 1.9, bells: 6 },
+    s: { bellForm: 'curl', hangAngle: 1.9, bells: 4, raceme: 'one-sided', bellSize: 1.9 },
   },
   {
     id: 'campanula', name: 'Campanula', arch: 'A8', palette: 'violet',
@@ -304,7 +304,7 @@ export const SPECIES = [
     petal: { shape: 'lance', count: [5, 6], layers: 1, curl: 0.65, twist: 0.08 },
     centre: { type: 'none', size: 0 },
     stem: { form: 'arching', leaves: 2, leaf: 'round' },
-    s: { bellForm: 'star-mouth', hangAngle: 1.2, bells: 5 },
+    s: { bellForm: 'star-mouth', hangAngle: 1.2, bells: 9, raceme: 'alternate', bellSize: 0.62 },
   },
   {
     id: 'fritillary', name: 'Fritillary', arch: 'A8', palette: 'amber',

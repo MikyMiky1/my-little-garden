@@ -436,11 +436,42 @@ export const A7 = (s, sp, ctx) => {
   const tiers = sp.s.tiers || 9;
   const form = sp.s.floretForm;
 
+  /**
+   * Where the mass of a spike sits, which is the whole difference between the
+   * species that grow this way. A foxglove is a one-sided droop, lavender is a
+   * club with the weight at the top, mullein is an even woolly column and a
+   * delphinium is a candelabra with gaps in it. Same tiers, same florets, four
+   * outlines: on a phone the outline is the only thing that tells them apart.
+   */
+  const profile = sp.s.profile || 'taper';
+
   for (let n = 0; n < tiers; n++) {
-    const f = n / (tiers - 1);
-    const t = 0.34 + f * 0.64;
+    const f = n / Math.max(1, tiers - 1);
+    let t = 0.34 + f * 0.64;
+    let shrink = 1 - f * 0.5;
+    let reach = 1;
+    if (profile === 'club') {
+      // narrow at the base, swelling into a head at the top
+      t = 0.46 + f * 0.5;
+      shrink = 0.42 + f * 0.95;
+      reach = 0.75 + f * 0.7;
+    } else if (profile === 'column') {
+      // an even band of mass from bottom to top, wide and dense
+      t = 0.38 + f * 0.6;
+      shrink = 1.0;
+      reach = 1.15;
+    } else if (profile === 'candelabra') {
+      // tiers in spaced pairs, reaching out: gaps are the point
+      t = 0.4 + f * 0.58;
+      shrink = n % 2 ? 0.5 : 1.15;
+      reach = 1.45;
+    } else if (profile === 'droop') {
+      // the lower florets hang wide and the spire narrows as it climbs
+      t = 0.36 + f * 0.62;
+      shrink = 1.2 - f * 0.55;
+      reach = 1.1;
+    }
     const at = info.at(t);
-    const shrink = 1 - f * 0.5;
     const petals = Math.max(3, countOf(sp, rng));
     const side = sp.s.oneSided ? 0.35 : 1;
 
@@ -456,7 +487,7 @@ export const A7 = (s, sp, ctx) => {
         base: at,
         angle: a,
         tilt,
-        length: 0.1 * k * shrink * (form === 'fluffy' ? 1.5 : 1),
+        length: 0.1 * k * shrink * reach * (form === 'fluffy' ? 1.5 : 1),
         width: 0.06 * k * shrink,
         curl: sp.petal.curl,
         twist: sp.petal.twist,
@@ -480,18 +511,25 @@ export const A8 = (s, sp, ctx) => {
   const info = stemOf(s, sp, ctx, { bend: 0.34 });
   const bells = sp.s.bells || 5;
   const form = sp.s.bellForm;
+  const oneSided = sp.s.raceme === 'one-sided';
+  const bellScale = sp.s.bellSize || 1;
 
   for (let b = 0; b < bells; b++) {
-    const t = 0.34 + (b / bells) * 0.64;
+    const f = b / bells;
+    const t = 0.34 + f * 0.64;
     const at = info.at(t);
-    const shrink = 1 - (b / bells) * 0.28;
-    const drop = (0.1 + (b / bells) * 0.08) * k;
-    const bell = [at[0] + 0.1 * k, at[1] - drop, at[2] + 0.05 * k];
+    const shrink = (1 - f * 0.28) * bellScale;
+    // one-sided: every bell hangs off the same flank, and they sag further the
+    // higher the stem climbs. alternate: they swing either side of it. At phone
+    // size that is the difference between a bluebell and a campanula.
+    const swing = oneSided ? 0.11 * k : (b % 2 ? 0.12 : -0.1) * k;
+    const drop = (oneSided ? 0.09 + f * 0.12 : 0.07 + f * 0.04) * k;
+    const bell = [at[0] + swing, at[1] - drop, at[2] + (oneSided ? 0.05 : (b % 2 ? -0.04 : 0.06)) * k];
     const mouth = (form === 'tiny' ? 0.1 : form === 'star-mouth' ? 0.2 : 0.15) * k * shrink;
 
     // the stalk the bell hangs from
     s.rope({
-      curve: (u) => ({ p: [at[0] + u * 0.1 * k, at[1] - u * drop, at[2] + u * 0.05 * k], tangent: [0.6, -1, 0.3] }),
+      curve: (u) => ({ p: [at[0] + u * swing, at[1] - u * drop, at[2] + u * (oneSided ? 0.05 : 0) * k], tangent: [0.6, -1, 0.3] }),
       steps: 6,
       size: 0.012 * k,
       sides: 2,
