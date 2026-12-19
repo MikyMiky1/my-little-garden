@@ -22,8 +22,8 @@ import { ramp } from '../core/color.js';
  * thing on a tall stick reads as a stick. These two put the bloom at roughly
  * half the plant's height, which is where the hand-built flowers sit.
  */
-const BLOOM = 1.45;
-const STEM = 0.8;
+const BLOOM = 1.85;
+const STEM = 0.72;
 
 const WIDTH_PROFILE = {
   lance: (v) => Math.sin(Math.PI * Math.pow(v, 0.55)),
