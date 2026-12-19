@@ -292,11 +292,11 @@ export const SPECIES = [
   /* ------------------------------------------------ A8 pendant bells (4) */
   {
     id: 'bluebell-bells', name: 'Bluebell', arch: 'A8', palette: 'sky',
-    bloom: 'hanging', stage: 'open', scale: [0.6, 0.8], height: 0.8,
+    bloom: 'hanging', stage: 'open', scale: [0.75, 0.95], height: 0.8,
     petal: { shape: 'lance', count: [6, 7], layers: 2, curl: 0.7, twist: 0.1 },
     centre: { type: 'none', size: 0 },
     stem: { form: 'arching', leaves: 2, leaf: 'strap' },
-    s: { bellForm: 'curl', hangAngle: 1.9, bells: 6 },
+    s: { bellForm: 'curl', hangAngle: 1.9, bells: 4, bellScale: 1.15 },
   },
   {
     id: 'campanula', name: 'Campanula', arch: 'A8', palette: 'violet',
@@ -372,7 +372,7 @@ export const SPECIES = [
     petal: { shape: 'none', count: [0, 0], layers: 0, curl: 0, twist: 0 },
     centre: { type: 'stamens', size: 0.14 },
     stem: { form: 'arching', leaves: 3, leaf: 'blade' },
-    s: { bossForm: 'stamens', collar: 3, bossHeight: 0.12, bossScale: 1.25 },
+    s: { bossForm: 'stamens', collar: 3, bossHeight: 0.12, bossScale: 1.7 },
   },
   {
     id: 'pasque-flower', name: 'Pasque Flower', arch: 'A10', palette: 'violet',
@@ -428,7 +428,7 @@ export const SPECIES = [
   /* ----------------------------------------------- A12 spadix + spathe (3) */
   {
     id: 'calla', name: 'Calla Lily', arch: 'A12', palette: 'ice',
-    bloom: 'single', stage: 'open', scale: [0.9, 1.1], height: 0.8,
+    bloom: 'single', stage: 'open', scale: [1.15, 1.35], height: 0.8,
     petal: { shape: 'obovate', count: [1, 1], layers: 1, curl: 0.8, twist: 0.3 },
     centre: { type: 'none', size: 0 },
     stem: { form: 'erect', leaves: 2, leaf: 'blade' },

@@ -273,8 +273,11 @@ export function centre(s, o) {
   const radius = radiusIn * BLOOM;
 
   if (type === 'stamens') {
-    // a brush of threads with anthers on the ends
-    const threads = 30;
+    // a brush of threads with anthers on the ends. A boss that carries a whole
+    // flower is much wider than a centre in the middle of petals, and thirty
+    // hairlines at that width read as dust, so the brush thickens with it.
+    const threads = Math.max(30, Math.min(110, Math.round(radius * 260)));
+    const threadSize = Math.max(0.022, radius * 0.1);
     for (let i = 0; i < threads; i++) {
       const a = (i / threads) * TAU + 0.4;
       const lean = rand(s.rnd, 0.15, 0.45);
@@ -282,13 +285,15 @@ export function centre(s, o) {
         curve: (t) => ({
           p: [
             at[0] + Math.cos(a) * t * radius * lean * 2,
-            at[1] + t * radius * 3.2,
+            // a thread leans out and up; at a wide boss it must not turn into
+            // a column of rings stacked above the flower
+            at[1] + t * Math.min(radius * 3.2, 0.16),
             at[2] + Math.sin(a) * t * radius * lean * 2,
           ],
           tangent: [Math.cos(a) * lean, 1, Math.sin(a) * lean],
         }),
         steps: 5,
-        size: 0.022,
+        size: threadSize,
         sides: 2,
         color: () => ramp(colors, 0.5),
         start: start + (i / threads) * 0.05,
