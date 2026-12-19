@@ -122,7 +122,7 @@ export const SPECIES = [
   /* ------------------------------------------- A3 pendant fused trumpet (4) */
   {
     id: 'morning-glory', name: 'Morning Glory', arch: 'A3', palette: 'sky',
-    bloom: 'single', stage: 'open', scale: [0.6, 0.85], height: 0.5,
+    bloom: 'single', stage: 'open', scale: [1.05, 1.25], height: 0.55,
     petal: { shape: 'orbicular', count: [5, 6], layers: 1, curl: 0.5, twist: 0.06 },
     centre: { type: 'stamens', size: 0.06 },
     stem: { form: 'trailing', leaves: 2, leaf: 'round' },
@@ -138,11 +138,11 @@ export const SPECIES = [
   },
   {
     id: 'petunia', name: 'Petunia', arch: 'A3', palette: 'plum',
-    bloom: 'spray', stage: 'open', scale: [0.55, 0.75], height: 0.45,
+    bloom: 'spray', stage: 'open', scale: [1.0, 1.2], height: 0.5,
     petal: { shape: 'spatulate', count: [5, 6], layers: 1, curl: 0.46, twist: 0.08 },
     centre: { type: 'stamens', size: 0.04 },
     stem: { form: 'trailing', leaves: 2, leaf: 'round' },
-    s: { tube: 0.7, faceAngle: 'out', lobes: 5, twine: false, heads: 4 },
+    s: { tube: 0.7, faceAngle: 'out', lobes: 5, twine: false, heads: 2 },
   },
   {
     id: 'angel-trumpet', name: 'Angel Trumpet', arch: 'A3', palette: 'butter',
