@@ -26,12 +26,27 @@ const hud = createHud({
   onStep: (dir) => garden.stepBy(dir),
   onBloom: () => garden.cycleBloom(1),
   onSpeed: (dir) => garden.nudgeSpeed(dir),
+  onWords: (words) => garden.setWords(words),
+  getWords: () => garden.getWords(),
 });
 
 // ?bloom=3 starts on that bloom of the set, the same way ?t= starts mid-performance
 const startBloom = Number(new URLSearchParams(location.search).get('bloom')) || 0;
 
-garden = createGarden({ engine, hud, registry: REGISTRY, order: ORDER, reducedMotion, bloom: startBloom });
+// ?words=hello%0Aworld&name=Sam&quote=... carries someone's own words in the
+// link itself, so a garden can be sent to the person it is for
+function wordsFromUrl() {
+  const q = new URLSearchParams(location.search);
+  const words = q.get('words');
+  const name = q.get('name');
+  const quote = q.get('quote');
+  if (!words && !name && !quote) return null;
+  return { lines: words ? words.split('\n') : [], name: name || '', quote: quote || '' };
+}
+
+const linkedWords = wordsFromUrl();
+
+garden = createGarden({ engine, hud, registry: REGISTRY, order: ORDER, reducedMotion, bloom: startBloom, words: linkedWords });
 
 /* --------------------------------------------------------------- routing */
 
@@ -87,8 +102,13 @@ window.addEventListener('keydown', (event) => {
     case 'G':
       document.getElementById('garden-toggle').click();
       break;
+    case 'w':
+    case 'W':
+      document.getElementById('words-toggle').click();
+      break;
     case 'Escape':
       hud.closeGarden();
+      hud.closeWords();
       break;
     default:
       return;

@@ -23,7 +23,64 @@ const upperBound = (sorted, value) => {
   return lo;
 };
 
-export function createGarden({ engine, hud, registry, order, reducedMotion = false, bloom = 0 }) {
+const WORDS_KEY = 'my-little-garden.words.v1';
+const VISIT_KEY = 'my-little-garden.visit';
+
+/** What the person wrote, kept on this device. Never sent anywhere. */
+function loadWords() {
+  try {
+    const raw = localStorage.getItem(WORDS_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (!parsed || typeof parsed !== 'object') return null;
+    const lines = Array.isArray(parsed.lines) ? parsed.lines.filter((l) => typeof l === 'string' && l.trim()) : [];
+    const name = typeof parsed.name === 'string' ? parsed.name.trim() : '';
+    const quote = typeof parsed.quote === 'string' ? parsed.quote.trim() : '';
+    return lines.length || name || quote ? { lines, name, quote } : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveWords(words) {
+  try {
+    if (!words) localStorage.removeItem(WORDS_KEY);
+    else localStorage.setItem(WORDS_KEY, JSON.stringify(words));
+  } catch {
+    /* a private window with no storage still gets the words for this visit */
+  }
+}
+
+/** Fill `count` cells from whatever the person wrote: their lines, then the
+ *  name, then the quote, repeating until every card has words on it. */
+function wordsIntoPhrases(words, count) {
+  const base = [...words.lines];
+  if (words.name) base.push(words.name);
+  if (words.quote) base.push(words.quote);
+  if (!base.length) return null;
+  return Array.from({ length: count }, (_, i) => ({ lang: 'yours', text: base[i % base.length] }));
+}
+
+/** How many different sentences the cards are actually carrying. */
+function distinctPhrases(list) {
+  return new Set(list.map((p) => p.text)).size;
+}
+
+/** A number that is the same all visit and different next visit: it lets a
+ *  flower perform a different bloom each time you come back, while a replay or
+ *  a step back stays the same performance. */
+function visitNonce() {
+  try {
+    const held = sessionStorage.getItem(VISIT_KEY);
+    if (held) return Number(held) || 0;
+    const fresh = String(Math.floor(Math.random() * 100000));
+    sessionStorage.setItem(VISIT_KEY, fresh);
+    return Number(fresh);
+  } catch {
+    return 0;
+  }
+}
+
+export function createGarden({ engine, hud, registry, order, reducedMotion = false, bloom = 0, words = null }) {
   const pivot = new THREE.Group();
   engine.scene.add(pivot);
 
@@ -41,6 +98,9 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     // how fast the performance runs, and which bloom of the set is playing
     speed: 1,
     bloom: bloom | 0,
+    words: words || loadWords(),
+    phrases: null,
+    cards: 0,
   };
 
   /** How much detail a device can carry. Phones get fewer cards, not worse ones. */
@@ -88,6 +148,14 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
 
     const phrases = spec.phrases;
     const atlas = buildAtlas(phrases);
+    state.phrases = phrases;
+    if (state.words) {
+      const own = wordsIntoPhrases(state.words, phrases.length);
+      if (own) {
+        own.forEach((phrase, i) => atlas.redraw(i, phrase.text));
+        state.phrases = own;
+      }
+    }
     const data = spec.build({
       atlas,
       rng: mulberry32(spec.seed ?? 1),
@@ -97,7 +165,7 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
 
     // the same flower performs differently on each load: the variant is picked
     // from the seed, and the transport can walk to the next one
-    const variantIndex = (Math.abs(Math.floor(spec.seed ?? 1)) + state.bloom) % BLOOM_VARIANTS.length;
+    const variantIndex = (Math.abs(Math.floor(spec.seed ?? 1)) + visitNonce() + state.bloom) % BLOOM_VARIANTS.length;
     const variant = BLOOM_VARIANTS[variantIndex];
     applyBloom(data, variant);
     spec.bloom = variant;
@@ -150,7 +218,8 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     hud.setFlower(spec, indexOf(key));
     hud.setBloom ? hud.setBloom(variant, variantIndex, BLOOM_VARIANTS.length) : null;
     hud.setSpeed ? hud.setSpeed(state.speed) : null;
-    hud.setTotals(data.count, phrases.length);
+    state.cards = data.count;
+    hud.setTotals(state.cards, distinctPhrases(state.phrases));
     hud.setCounts(0, 0);
     hud.setPlaying(state.running);
     hud.setReady(true);
@@ -261,7 +330,39 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     return next;
   }
 
+  /**
+   * The person's own words, applied to the flower on screen without a reload.
+   *
+   * Every card already points at one of the phrase cells, so new text is a
+   * redraw of those cells: no rebuild, no new texture, and the flower's shape
+   * does not change.
+   */
+  function setWords(next) {
+    const clean = next && ((next.lines && next.lines.length) || next.name || next.quote)
+      ? {
+          lines: (next.lines || []).map((l) => String(l).trim()).filter(Boolean),
+          name: String(next.name || '').trim(),
+          quote: String(next.quote || '').trim(),
+        }
+      : null;
+
+    state.words = clean;
+    saveWords(clean);
+
+    if (!state.atlas || !state.spec) return clean; // the next build picks it up
+    const cells = state.spec.phrases.length;
+    const list = clean ? wordsIntoPhrases(clean, cells) || state.spec.phrases : state.spec.phrases;
+    list.forEach((phrase, i) => state.atlas.redraw(i, phrase.text));
+    state.phrases = list;
+    hud.setTotals(state.cards, distinctPhrases(list));
+    return clean;
+  }
+
+  const getWords = () => state.words || loadWords();
+
   return {
+    setWords,
+    getWords,
     cycleBloom,
     stepBy,
     nudgeSpeed,

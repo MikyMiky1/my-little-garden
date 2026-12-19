@@ -42,9 +42,14 @@
       <span class="wordmark__dot" aria-hidden="true"></span>
       <span>my little garden</span>
     </a>
-    <button class="garden-toggle" id="garden-toggle" type="button" aria-expanded="false" aria-controls="garden-panel">
-      the garden <span class="garden-toggle__count" id="kicker-count">23</span>
-    </button>
+    <div class="bar__actions">
+      <button class="words-toggle" id="words-toggle" type="button" aria-expanded="false" aria-controls="words-panel">
+        words
+      </button>
+      <button class="garden-toggle" id="garden-toggle" type="button" aria-expanded="false" aria-controls="garden-panel">
+        the garden <span class="garden-toggle__count" id="kicker-count">23</span>
+      </button>
+    </div>
   </header>
 
   <section class="titleblock" aria-live="polite">
@@ -83,6 +88,34 @@
       <span class="time"><span id="time">00:00</span><span class="time__sep">/</span><span id="time-total">00:24</span></span>
     </div>
   </footer>
+</div>
+
+<div class="words-panel" id="words-panel" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Your own words" inert>
+  <div class="words-panel__inner">
+    <div class="words-panel__head">
+      <p class="words-panel__title">your own words</p>
+      <button id="words-close" type="button" class="words-panel__close" aria-label="Close">close</button>
+    </div>
+    <p class="words-panel__note">Every card in the flower carries one of these. Type your own lines, add a name and a quote, and the garden says them instead. They stay on this device.</p>
+    <label class="field">
+      <span class="field__label">your lines</span>
+      <textarea id="words-lines" class="field__input field__input--area" rows="3" placeholder="one line per row"></textarea>
+    </label>
+    <div class="field-row">
+      <label class="field">
+        <span class="field__label">a name</span>
+        <input id="words-name" class="field__input" type="text" placeholder="who it is for" autocomplete="off" />
+      </label>
+      <label class="field">
+        <span class="field__label">a quote</span>
+        <input id="words-quote" class="field__input" type="text" placeholder="something they said" autocomplete="off" />
+      </label>
+    </div>
+    <div class="words-panel__foot">
+      <button id="words-apply" type="button" class="words-panel__apply">use these words</button>
+      <button id="words-reset" type="button" class="words-panel__reset">back to the 136</button>
+    </div>
+  </div>
 </div>
 
 <div class="garden-panel" id="garden-panel" aria-hidden="true" role="dialog" aria-modal="true" aria-label="All flowers" inert>

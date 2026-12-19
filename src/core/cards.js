@@ -15,6 +15,12 @@ import { mulberry32, randomQuat, quatFromBasis } from './math.js';
  */
 
 export const CELL_W = 384; // atlas cell, px
+/**
+ * The smallest font a phrase cell is ever drawn at. Below this the text stops
+ * being legible on a 390px phone, so a longer line is clipped with an ellipsis
+ * rather than shrunk further.
+ */
+export const MIN_TEXT_PX = 24;
 export const CELL_H = 96; // 4:1, so every card is a wide strip
 const COLS = 8;
 const PAD = 14;
@@ -98,30 +104,48 @@ export function buildAtlas(phrases, { marks = MARKS } = {}) {
 
   const cellOrigin = (i) => [(i % COLS) * CELL_W, Math.floor(i / COLS) * CELL_H];
 
-  phrases.forEach((phrase, i) => {
-    const text = phrase.text;
-    const [cx, cy] = cellOrigin(i);
-
+  /**
+   * One phrase into one cell. Kept as its own function because the cell can be
+   * rewritten later: a person's own words go into the same cell their language
+   * used to occupy, so nothing about the flower has to be rebuilt.
+   */
+  function drawText(index, text) {
+    const [cx, cy] = cellOrigin(index);
+    ctx.clearRect(cx, cy, CELL_W, CELL_H);
+    ctx.fillStyle = '#ffffff';
     ctx.direction = RTL.test(text) ? 'rtl' : 'ltr';
 
+    const room = CELL_W - PAD * 2;
+
+    // shrink to fit, down to MIN_TEXT_PX, and stop there
     let size = 62;
     let width = 0;
-    for (; size > 11; size -= 2) {
+    for (; size > MIN_TEXT_PX; size -= 2) {
       ctx.font = `600 ${size}px ${FONT}`;
       width = ctx.measureText(text).width;
-      if (width <= CELL_W - PAD * 2) break;
+      if (width <= room) break;
     }
+    size = Math.max(size, MIN_TEXT_PX);
     ctx.font = `600 ${size}px ${FONT}`;
+    width = ctx.measureText(text).width;
 
-    // a handful of phrases are still wider than a cell; squeeze rather than clip
-    const squeeze = Math.min(1, (CELL_W - PAD * 2) / Math.max(width, 1));
+    // still too wide at the smallest legible size: clip with an ellipsis, so a
+    // long line can never spill into the next cell
+    let shown = text;
+    if (width > room) {
+      const ellipsis = '\u2026';
+      let cut = text.length;
+      while (cut > 1 && ctx.measureText(text.slice(0, cut) + ellipsis).width > room) cut -= 1;
+      shown = text.slice(0, cut) + ellipsis;
+    }
 
     ctx.save();
     ctx.translate(cx + CELL_W / 2, cy + CELL_H / 2);
-    if (squeeze < 1) ctx.scale(squeeze, 1);
-    ctx.fillText(text, 0, 1);
+    ctx.fillText(shown, 0, 1);
     ctx.restore();
-  });
+  }
+
+  phrases.forEach((phrase, i) => drawText(i, phrase.text));
 
   const marksIndex = {};
   marks.forEach((name, k) => {
@@ -158,6 +182,17 @@ export function buildAtlas(phrases, { marks = MARKS } = {}) {
     canvas,
     phrases,
     marks: marksIndex,
+    /**
+     * Rewrite one phrase cell in place. This is the whole live-edit path: the
+     * canvas is already bound to the texture, so this is a redraw plus an
+     * upload, with no new texture, no new mesh and nothing to dispose.
+     */
+    redraw(index, text) {
+      if (index < 0 || index >= phrases.length) return false;
+      drawText(index, text);
+      texture.needsUpdate = true;
+      return true;
+    },
     /** Cell index for a mark: atlas.mark('dot'). */
     mark: (name) => marksIndex[name] ?? 0,
     isMark: (index) => index >= phrases.length,

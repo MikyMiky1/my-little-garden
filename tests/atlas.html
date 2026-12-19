@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>atlas cells</title>
+<style>
+  body { background: #0a0610; color: #f7edf2; font: 12px ui-monospace, monospace; margin: 0; padding: 14px; }
+  h2 { font: 600 11px ui-monospace, monospace; letter-spacing: .18em; text-transform: uppercase; color: #ff8fb0; margin: 18px 0 6px; }
+  canvas { display: block; width: 100%; height: auto; border: 1px solid #2a2333; }
+  p { margin: 0 0 8px; color: #b9a8c4; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<p>Every phrase the flower says lives in one cell of this atlas. Editing a phrase redraws its cell, which is why the change lands on every card at once.</p>
+<h2>default cells</h2>
+<div id="a"></div>
+<h2>after the person's own words</h2>
+<p>a short line, a longer one that shrinks, one too long to fit at the smallest legible size, a name, a quote</p>
+<div id="b"></div>
+<script type="module">
+import { buildAtlas, CELL_W, CELL_H, MIN_TEXT_PX } from '../src/core/cards.js';
+
+const phrases = [
+  { lang: 'English', text: 'I love you' },
+  { lang: 'Arabic', text: 'بحبك' },
+  { lang: 'Japanese', text: '愛してる' },
+  { lang: 'Welsh', text: 'Rwy’n dy garu di' },
+];
+
+const atlas = buildAtlas(phrases);
+atlas.canvas.style.maxWidth = '760px';
+document.getElementById('a').appendChild(atlas.canvas);
+
+const edited = buildAtlas(phrases);
+const own = [
+  'hello',
+  'something true and a little longer than that',
+  'this line is deliberately far too long to fit inside one cell at the smallest size we allow, so it must be clipped',
+  'Miky',
+  'keep going',
+];
+own.forEach((text, i) => edited.redraw(i, text));
+edited.canvas.style.maxWidth = '760px';
+document.getElementById('b').appendChild(edited.canvas);
+
+document.title = JSON.stringify({ cell: [CELL_W, CELL_H], min: MIN_TEXT_PX });
+</script>
+</body>
+</html>

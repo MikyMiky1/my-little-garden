@@ -10,7 +10,7 @@ const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
 export const clock = (s) => `${pad(Math.floor(s / 60))}:${pad(Math.floor(s % 60))}`;
 
-export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onReplay, onStep, onBloom, onSpeed }) {
+export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onReplay, onStep, onBloom, onSpeed, onWords, getWords }) {
   const el = {
     name: $('flower-name'),
     sub: $('flower-sub'),
@@ -40,6 +40,14 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
     slower: $('slower'),
     faster: $('faster'),
     speed: $('speed'),
+    wordsToggle: $('words-toggle'),
+    wordsPanel: $('words-panel'),
+    wordsClose: $('words-close'),
+    wordsLines: $('words-lines'),
+    wordsName: $('words-name'),
+    wordsQuote: $('words-quote'),
+    wordsApply: $('words-apply'),
+    wordsReset: $('words-reset'),
   };
 
   el.total.textContent = pad(flowers.length);
@@ -117,6 +125,85 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
     if (e.target === el.garden) closeGarden();
   });
 
+  /* ---------------------------------------------------------------- words */
+
+  /**
+   * The words panel behaves like the garden panel: inert while hidden, focus
+   * moves in when it opens and back to the button when it closes. Typing
+   * applies live, with no reload and no rebuild of the flower.
+   */
+  let wordsOpener = null;
+  let wordsTimer = 0;
+
+  function readWords() {
+    return {
+      lines: el.wordsLines.value.split('\n'),
+      name: el.wordsName.value,
+      quote: el.wordsQuote.value,
+    };
+  }
+
+  function openWords() {
+    wordsOpener = document.activeElement instanceof HTMLElement ? document.activeElement : el.wordsToggle;
+    const held = (getWords && getWords()) || null;
+    if (held) {
+      el.wordsLines.value = (held.lines || []).join('\n');
+      el.wordsName.value = held.name || '';
+      el.wordsQuote.value = held.quote || '';
+    }
+    el.wordsPanel.removeAttribute('inert');
+    el.wordsPanel.classList.add('is-open');
+    el.wordsPanel.setAttribute('aria-hidden', 'false');
+    el.wordsToggle.setAttribute('aria-expanded', 'true');
+    el.wordsLines.focus({ preventScroll: true });
+  }
+
+  function closeWords() {
+    const inside = el.wordsPanel.contains(document.activeElement);
+    el.wordsPanel.classList.remove('is-open');
+    el.wordsToggle.setAttribute('aria-expanded', 'false');
+    if (inside) {
+      const back = wordsOpener && document.contains(wordsOpener) ? wordsOpener : el.wordsToggle;
+      back.focus({ preventScroll: true });
+    }
+    el.wordsPanel.setAttribute('aria-hidden', 'true');
+    el.wordsPanel.setAttribute('inert', '');
+  }
+
+  const isWordsOpen = () => el.wordsPanel.classList.contains('is-open');
+
+  function applyWords() {
+    if (onWords) onWords(readWords());
+  }
+
+  // typing shows up as you type, a beat behind the keyboard
+  const typeAhead = () => {
+    clearTimeout(wordsTimer);
+    wordsTimer = setTimeout(applyWords, 180);
+  };
+  el.wordsLines.addEventListener('input', typeAhead);
+  el.wordsName.addEventListener('input', typeAhead);
+  el.wordsQuote.addEventListener('input', typeAhead);
+
+  el.wordsToggle.addEventListener('click', () => {
+    if (isWordsOpen()) closeWords();
+    else openWords();
+  });
+  el.wordsClose.addEventListener('click', closeWords);
+  el.wordsApply.addEventListener('click', () => {
+    applyWords();
+    closeWords();
+  });
+  el.wordsReset.addEventListener('click', () => {
+    el.wordsLines.value = '';
+    el.wordsName.value = '';
+    el.wordsQuote.value = '';
+    if (onWords) onWords(null);
+  });
+  el.wordsPanel.addEventListener('click', (e) => {
+    if (e.target === el.wordsPanel) closeWords();
+  });
+
   /* ------------------------------------------------------------- controls */
 
   el.prev.addEventListener('click', onPrev);
@@ -133,7 +220,9 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
 
   return {
     closeGarden,
+    closeWords,
     isGardenOpen: () => el.garden.classList.contains('is-open'),
+    isWordsOpen,
 
     /** Everything that changes when a different flower is planted. */
     setFlower(spec, index) {
