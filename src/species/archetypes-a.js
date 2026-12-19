@@ -265,8 +265,35 @@ export const A4 = (s, sp, ctx) => {
     });
 
     // the lip: the part that makes it an orchid
+    // the lip: the part that makes it an orchid. A broad lip is a flat plane
+    // with a slight twist, which is what makes it a lip at phone width.
+    if (sp.s.lip === 'broad') {
+      s.sheet({
+        size: 0.018,
+        u: [0, 1],
+        v: [0, 1],
+        surface: (u, v) => {
+          const w = (u - 0.5) * W * 2.8;
+          const out = v * L * 1.1;
+          const tw = sp.petal.twist * 0.7 * (v - 0.5);
+          return {
+            p: [
+              at[0] + w * Math.cos(tw) - out * 0.1,
+              at[1] - out * 0.5 - Math.abs(w) * 0.1,
+              at[2] + w * Math.sin(tw) - out * 0.22,
+            ],
+            up: [0, 1, 0],
+          };
+        },
+        color: (u, v) => ramp([pal.stops[3], pal.stops[2], pal.stops[3]], v * 0.9),
+        start: 0.48,
+        span: 0.22,
+        shade: (u, v) => 0.55 + 0.45 * v,
+      });
+    }
+
     const lipTilt = sp.s.lip === 'pouch' ? 2.5 : 2.1;
-    petal(s, {
+    if (sp.s.lip !== 'broad') petal(s, {
       base: at,
       angle: -Math.PI / 2,
       tilt: lipTilt,

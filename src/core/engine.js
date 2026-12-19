@@ -58,11 +58,36 @@ export function createEngine(canvas, { reducedMotion = false } = {}) {
   function fit() {
     const vFov = (camera.fov * Math.PI) / 180;
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
-    const distance = Math.max(
+    const direction = camera.position.clone().sub(controls.target).normalize();
+    // The box has to be measured in the camera's own frame, not in world Y:
+    // a rosette seen from above is framed by its width, and measuring its
+    // height would leave it small and sitting low in the shot.
+    const worldUp = new THREE.Vector3(0, 1, 0);
+    let right = new THREE.Vector3().crossVectors(worldUp, direction);
+    if (right.lengthSq() < 1e-8) right.set(1, 0, 0);
+    right.normalize();
+    const camUp = new THREE.Vector3().crossVectors(direction, right).normalize();
+    // never closer than the plain box fit: measuring in the camera frame can
+    // only pull back, so a pitched shot does not zoom in on a flat subject
+    let distance = Math.max(
       subject.halfHeight / Math.tan(vFov / 2),
       subject.halfWidth / Math.tan(hFov / 2),
     );
-    const direction = camera.position.clone().sub(controls.target).normalize();
+    const corner = new THREE.Vector3();
+    for (const sx of [-1, 1]) {
+      for (const sy of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          corner.set(sx * subject.halfWidth, sy * subject.halfHeight, sz * subject.halfWidth);
+          const along = corner.dot(direction);
+          distance = Math.max(
+            distance,
+            Math.abs(corner.dot(camUp)) / Math.tan(vFov / 2) + along,
+            Math.abs(corner.dot(right)) / Math.tan(hFov / 2) + along,
+          );
+        }
+      }
+    }
+    distance = Math.max(0.9, distance);
     camera.position.copy(controls.target).addScaledVector(direction, distance);
   }
 

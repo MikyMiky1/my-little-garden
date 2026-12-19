@@ -154,11 +154,18 @@ colour, it is not finished. That standard is why the camera margin is tight
 (1.18× the flower's own half-extent): a wide flower on a narrow screen fills
 the width, and any more margin turns it into a smudge in the middle.
 
+A species may also ask for its own elevation, with `view: { pitch: 58 }` in the
+catalog. A succulent rosette is the case that needs it: from the side it is a
+smear of leaves, from above it is a spiral. The framing measures the subject in
+the camera's own frame rather than in world height, so a top-down plant is
+framed by its width; the measurement can only pull the camera back, never in,
+so a pitched species does not zoom in on a flat subject.
+
 ## Cost
 
-About 262,000 cards across the seventy-seven catalog species; the smallest
-flower is 523 cards, the largest 14,184, the median 2,356. Every flower is one draw call and
-one atlas. Quality steps down on a slow frame by lowering the pixel ratio, and
+About 262,000 cards across the seventy-seven catalog species, between roughly
+500 and 14,000 in a single flower. `tests/smoke.html` prints the exact count
+for every species. Every flower is one draw call and one atlas. Quality steps down on a slow frame by lowering the pixel ratio, and
 the cards coarsen with it.
 
 ## Layout

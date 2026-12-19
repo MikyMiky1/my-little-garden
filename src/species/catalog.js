@@ -184,7 +184,7 @@ export const SPECIES = [
     petal: { shape: 'linear', count: [5, 6], layers: 1, curl: 0.3, twist: 0.18 },
     centre: { type: 'cluster', size: 0.03 },
     stem: { form: 'trailing', leaves: 3, leaf: 'round' },
-    s: { lip: 'small', spur: 0, petals: 'narrow', heads: 6 },
+    s: { lip: 'broad', spur: 0, petals: 'narrow', heads: 6 },
   },
 
   /* ---------------------------------------- A5 iris falls + standards (3) */
@@ -531,14 +531,15 @@ export const SPECIES = [
     s: { leafForm: 'tight', scape: 'tall', scapeBloom: true },
   },
   {
-    id: 'aeonium', name: 'Aeonium', arch: 'A15', palette: 'plum',
+    id: 'aeonium', name: 'Aeonium', arch: 'A15', palette: 'acid',
     bloom: 'mat', stage: 'open', scale: [1.0, 1.3], height: 0.12,
     // a rosette is a rosette from above; from the side it is a smear
     view: { pitch: 58 },
     petal: { shape: 'spatulate', count: [10, 13], layers: 4, curl: 0.6, twist: 0.06 },
     centre: { type: 'cluster', size: 0.04 },
     stem: { form: 'none', leaves: 0, leaf: 'round' },
-    s: { leafForm: 'flat-stem', scape: 'terminal', scapeBloom: true },
+    // the rosette is the bloom: no scape, so the frame holds the spiral
+    s: { leafForm: 'tight', scape: 'terminal', scapeBloom: false },
   },
   {
     id: 'aloe-rosette', name: 'Aloe Rosette', arch: 'A15', palette: 'acid',
