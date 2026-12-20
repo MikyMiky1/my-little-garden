@@ -26,6 +26,8 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
     languages: $('count-languages'),
     languagesTotal: $('count-languages-total'),
     quote: $('quote'),
+    dedication: $('dedication'),
+    focusline: $('focusline'),
     play: $('play'),
     garden: $('garden-panel'),
     gardenGrid: $('garden-grid'),
@@ -43,9 +45,8 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
     wordsToggle: $('words-toggle'),
     wordsPanel: $('words-panel'),
     wordsClose: $('words-close'),
-    wordsLines: $('words-lines'),
-    wordsName: $('words-name'),
-    wordsQuote: $('words-quote'),
+    wordsSentence: $('words-sentence'),
+    wordsDedication: $('words-dedication'),
     wordsApply: $('words-apply'),
     wordsReset: $('words-reset'),
   };
@@ -137,25 +138,21 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
 
   function readWords() {
     return {
-      lines: el.wordsLines.value.split('\n'),
-      name: el.wordsName.value,
-      quote: el.wordsQuote.value,
+      sentence: el.wordsSentence.value,
+      dedication: el.wordsDedication.value,
     };
   }
 
   function openWords() {
     wordsOpener = document.activeElement instanceof HTMLElement ? document.activeElement : el.wordsToggle;
     const held = (getWords && getWords()) || null;
-    if (held) {
-      el.wordsLines.value = (held.lines || []).join('\n');
-      el.wordsName.value = held.name || '';
-      el.wordsQuote.value = held.quote || '';
-    }
+    el.wordsSentence.value = (held && held.sentence) || '';
+    el.wordsDedication.value = (held && held.dedication) || '';
     el.wordsPanel.removeAttribute('inert');
     el.wordsPanel.classList.add('is-open');
     el.wordsPanel.setAttribute('aria-hidden', 'false');
     el.wordsToggle.setAttribute('aria-expanded', 'true');
-    el.wordsLines.focus({ preventScroll: true });
+    el.wordsSentence.focus({ preventScroll: true });
   }
 
   function closeWords() {
@@ -181,9 +178,8 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
     clearTimeout(wordsTimer);
     wordsTimer = setTimeout(applyWords, 180);
   };
-  el.wordsLines.addEventListener('input', typeAhead);
-  el.wordsName.addEventListener('input', typeAhead);
-  el.wordsQuote.addEventListener('input', typeAhead);
+  el.wordsSentence.addEventListener('input', typeAhead);
+  el.wordsDedication.addEventListener('input', typeAhead);
 
   el.wordsToggle.addEventListener('click', () => {
     if (isWordsOpen()) closeWords();
@@ -195,9 +191,8 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
     closeWords();
   });
   el.wordsReset.addEventListener('click', () => {
-    el.wordsLines.value = '';
-    el.wordsName.value = '';
-    el.wordsQuote.value = '';
+    el.wordsSentence.value = '';
+    el.wordsDedication.value = '';
     if (onWords) onWords(null);
   });
   el.wordsPanel.addEventListener('click', (e) => {
@@ -242,6 +237,10 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
       el.quote.classList.remove('is-in', 'is-focus', 'is-fading');
       el.quote.removeAttribute('dir');
       el.quote.textContent = quoteText;
+      el.dedication.textContent = '';
+      el.dedication.hidden = true;
+      el.focusline.textContent = '';
+      el.focusline.classList.remove('is-in', 'is-fading');
       document.documentElement.style.setProperty('--accent', spec.accent || '#ff6f9c');
       document.title = `${spec.name} — my little garden`;
 
@@ -289,43 +288,46 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
 
     setQuote(on) {
       quoteOn = on;
-      if (focusOn) return;
       el.quote.classList.toggle('is-in', on);
+      el.dedication.classList.toggle('is-in', on && !el.dedication.hidden);
+    },
+
+    /** The visitor's own line under the quote. Empty means no line at all. */
+    setDedication(text) {
+      const clean = String(text || '').trim();
+      el.dedication.textContent = clean;
+      el.dedication.hidden = clean === '';
+      el.dedication.classList.toggle('is-in', quoteOn && clean !== '');
     },
 
     /**
      * The sentence of the card nearest the middle of the screen, shown while
-     * the camera is close enough to read one. There is one line here and one
-     * source of text at a time: this takes the quote's place while it is up,
-     * and hands it back when the camera pulls away.
+     * the camera is close enough to read one. It has a line of its own under
+     * the quote: the flower's quote never changes, and this never takes its
+     * place, so a card in any of the two hundred languages can be read without
+     * the caption turning into that language.
      */
     setFocus(text, strength = 0, rtl = false) {
       if (!text) {
         if (!focusOn) return;
         focusOn = false;
-        clearTimeout(focusTimer);
-        el.quote.classList.remove('is-focus', 'is-fading');
-        el.quote.removeAttribute('dir');
-        el.quote.textContent = quoteText;
-        el.quote.classList.toggle('is-in', quoteOn);
+        el.focusline.classList.remove('is-in', 'is-fading');
+        el.focusline.removeAttribute('dir');
         return;
       }
-      el.quote.style.setProperty('--focus', String(Math.min(1, strength)));
+      el.focusline.style.setProperty('--focus', String(Math.min(1, strength)));
       if (!focusOn) {
         focusOn = true;
-        el.quote.classList.add('is-focus', 'is-in');
-        el.quote.textContent = text;
-        el.quote.setAttribute('dir', rtl ? 'rtl' : 'ltr');
-        return;
+        el.focusline.classList.add('is-in');
       }
-      if (el.quote.textContent === text) return;
+      el.focusline.setAttribute('dir', rtl ? 'rtl' : 'ltr');
+      if (el.focusline.textContent === text) return;
       // swap behind a short fade so a moving camera cannot strobe the line
-      el.quote.classList.add('is-fading');
+      el.focusline.classList.add('is-fading');
       clearTimeout(focusTimer);
       focusTimer = setTimeout(() => {
-        el.quote.textContent = text;
-        el.quote.setAttribute('dir', rtl ? 'rtl' : 'ltr');
-        el.quote.classList.remove('is-fading');
+        el.focusline.textContent = text;
+        el.focusline.classList.remove('is-fading');
       }, 240);
     },
 
