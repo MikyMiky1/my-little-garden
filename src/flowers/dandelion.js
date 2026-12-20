@@ -1,7 +1,7 @@
 import { defineFlower } from '../core/flower.js';
 import { TAU, add, mul, norm, rand, fibonacciSphere } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
-import { sample } from '../core/phrases.js';
+import { voices } from '../core/phrases.js';
 
 /**
  * Dandelion.
@@ -11,7 +11,7 @@ import { sample } from '../core/phrases.js';
  * is built from the centre outward rather than from petals.
  */
 
-const PH = sample(14);
+const PH = voices();
 const HEAD = [0, 1.06, 0];
 const R = 0.34;
 
