@@ -144,6 +144,75 @@ export const I_LOVE_YOU = [
   ["Guaraní", "Rohayhu"],
   ["Nahuatl", "Nimitztlazohtla"],
   ["Haitian Creole", "Mwen renmen ou"],
+
+  /* Sourced from Omniglot's "I love you in many languages" table
+     (omniglot.com/language/phrases/iloveyou.htm, read 20 Dec 2026). One
+     phrase per language, the first form the table gives, with the native
+     script kept. Nothing here is machine translated. */
+  ["Adyghe", "Сэ шІу усэлъэгъу"],
+  ["Aleut", "Txin yaxtakuq"],
+  ["Altay", "Мен сени сӱӱп jадым"],
+  ["Aragonese", "T'aimo"],
+  ["Arapaho", "Biixoo3é3en"],
+  ["Aromanian", "Ti voi"],
+  ["Aymara", "Munsmawa"],
+  ["Bashkir", "мин һине яратам"],
+  ["Bavarian", "I liab di"],
+  ["Bemba", "Niwe natemwa Nalikutemwa"],
+  ["Cayuga", "Go-nóhkwa’"],
+  ["Cham (Western)", "Ai ranam dai"],
+  ["Chamorro (Guam dialect)", "Hu guiaya hao"],
+  ["Chamorro (North Marianas dialect)", "Hu guiaya hao"],
+  ["Chechen", "Суна хьо дукха веза"],
+  ["Cheyenne", "Nemehotȧtse"],
+  ["Choctaw", "Chi hollo li"],
+  ["Chuukese", "Ai tong ngonuk"],
+  ["Chuvash", "Эпĕ сана юрататăп"],
+  ["Cimbrian", "Ich liibe-dich"],
+  ["Coastal Kadazan", "Guminavo zou diau"],
+  ["Cree", "ᑭᓵᑭᐦᐃᑎᐣ"],
+  ["Muscogee (Creek / Seminole)", "Ecenokecis"],
+  ["Crow", "Diiawachisshik"],
+  ["Dholuo", "Aheri"],
+  ["Dungan (Gansu dialect)", "Вә э ни"],
+  ["Dungan (Shaanxi dialect)", "Ңə э ни"],
+  ["Efik", "Mme ama fi"],
+  ["Ewe", "Me lↄ wo"],
+  ["Extremaduran", "Te quieru"],
+  ["Gallo", "Je la z'aime"],
+  ["Gascon", "Que t'aimi"],
+  ["Greenlandic", "Asavakkit"],
+  ["Gwich'in", "Neet'ihthan"],
+  ["Hmar", "Ka hmangai che"],
+  ["Iloko", "Ayayatenka Ipatpategka Ikarkarayoka"],
+  ["Innu (Montagnais)", "Tshemenuadeden"],
+  ["Inuktitut", "ᓇᒡᓕᒋᕙᒋᑦ"],
+  ["Jamaican", "Mi luv yuh"],
+  ["Jenesch", "Ketta jaan bettu"],
+  ["Jèrriais", "J't'aime J't'adouothe"],
+  ["Kabardian", "Фӏыуэ узолъагъу"],
+  ["Kabyle", "Hemmeleɣ-kem"],
+  ["Kalmyk", "Би чамд дуртав"],
+  ["Kapampangan", "Kaluguran daka"],
+  ["Kaqchikel", "Yatin wajo'"],
+  ["Kashubian", "Kuechum ce"],
+  ["Kikuyu", "nĩngwendete"],
+  ["Kiribati", "I tangiriko"],
+  ["Klallam", "Nəsƛ̕éʔ cxʷ"],
+  ["Kokborok", "Ang nono hamjakgo"],
+  ["Kumyk", "Мен сизин сюемен"],
+  ["Kwangali", "Na kuhara"],
+  ["Lakota Sioux", "Thečhíȟila Iyótaŋčhila Čhaŋtóčhignake"],
+  ["Laz", "მა სი ქყოროფ"],
+  ["Lezgi", "Заз вун гзаф кIанда"],
+  ["Livvi-Karelian", "Suvaičen sinuu"],
+  ["Lozi", "Na ku lata"],
+  ["Lule Sámi", "Mån æhtsáv duv"],
+  ["Maithili", "हम अहाँ स प्रेम करेछी"],
+  ["Manchu", "Bi shimbe hairambi"],
+  ["Marshallese", "Ij io̧kwe eok"],
+  ["Míkmaq", "Kesalul"],
+  ["Mixtec (Alcozauca)", "Ku toulló ñeloosí"],
 ];
 
 /** The same sentence, ready for the renderer: { lang, text }. */
@@ -161,33 +230,16 @@ export function sample(n, list = I_LOVE_YOU) {
 /**
  * The garden's voice set.
  *
- * One language per distinct script. The rule the set is built on: no two cards
- * in one flower may be the same picture written in a different language. So
- * Chinese stands for the Han script and Cantonese is out; Arabic stands for the
- * Arabic script and Persian, Urdu, Pashto, Kurdish and Uyghur are out; Hindi
- * stands for Devanagari and Marathi, Nepali and Bhojpuri are out; Russian
- * stands for Cyrillic and Ukrainian, Bulgarian and Kazakh are out. What is left
- * is the largest set of languages that a person can actually tell apart at the
- * size a card is drawn.
- *
- * The last two are the obscure ones: Cherokee and Tibetan carry scripts almost
- * nobody expects to meet, which is the point of them. Mongolian is deliberately
- * absent: the Mongolian entry in the list is written in Cyrillic, so it is
- * Russian's picture with different words on it.
+ * Every language, on every flower. The earlier set was cut to one language per
+ * distinct script so that no two cards in one flower were the same picture
+ * written twice; he overruled that, by voice note, in favour of more: every
+ * language the garden can reach, duplicates by script and all. So the set is
+ * simply the whole list, and a flower carries all of it.
  */
-export const VOICES = [
-  'English', 'Spanish', 'Vietnamese',
-  'Russian', 'Greek',
-  'Arabic', 'Hebrew',
-  'Hindi', 'Bengali', 'Punjabi', 'Gujarati', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Sinhala',
-  'Thai', 'Lao', 'Khmer', 'Burmese', 'Tibetan',
-  'Georgian', 'Armenian', 'Amharic',
-  'Korean', 'Japanese', 'Chinese',
-  'Cherokee',
-];
+export const VOICES = I_LOVE_YOU.map(([lang]) => lang);
 
 /** The voice set, ready for the renderer. */
-export const voices = () => named(VOICES);
+export const voices = () => phrases();
 
 /** A named few, when a flower wants the languages to mean something. */
 export const HANDFUL = ['English', 'Arabic', 'Spanish', 'French', 'Japanese', 'Korean', 'Hindi', 'Swahili'];
