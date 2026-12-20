@@ -1,7 +1,7 @@
 import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
-import { sample } from '../core/phrases.js';
+import { voices } from '../core/phrases.js';
 
 /**
  * Glass flower.
@@ -11,7 +11,7 @@ import { sample } from '../core/phrases.js';
  * one flower here that is not soft, and the palette is the reason it works.
  */
 
-const PH = sample(20);
+const PH = voices();
 const AT = 0.86;
 
 export default defineFlower({
