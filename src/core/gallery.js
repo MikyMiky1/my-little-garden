@@ -172,15 +172,21 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     });
 
     // the visit deals every flower its own performance, so no two species
-    // repeat one; ?bloom= overrides it, so a link lands on the same one
-    if (!state.dealt) state.dealt = dealPerformances(order, visitNonce());
-    const performanceIndex = state.bloom == null
-      ? state.dealt.get(key) ?? 0
-      : state.bloom % BLOOM_VARIANTS.length;
-    const performance = BLOOM_VARIANTS[performanceIndex];
-    applyBloom(data, performance);
-    state.performance = performanceIndex;
-    spec.bloom = performance.name;
+    // repeat one; ?bloom= overrides it, so a link lands on the same one. An
+    // entry with `own` (the credits) keeps the timing it was written with.
+    let performance = null;
+    if (!spec.own) {
+      if (!state.dealt) state.dealt = dealPerformances(order, visitNonce());
+      const performanceIndex = state.bloom == null
+        ? state.dealt.get(key) ?? 0
+        : state.bloom % BLOOM_VARIANTS.length;
+      performance = BLOOM_VARIANTS[performanceIndex];
+      applyBloom(data, performance);
+      state.performance = performanceIndex;
+      spec.bloom = performance.name;
+    } else {
+      state.performance = -1;
+    }
 
     dispose();
     state.id = key;
@@ -215,7 +221,8 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
 
     hud.setFlower(spec, indexOf(key));
     if (hud.setDedication) hud.setDedication(state.words ? state.words.dedication : '');
-    hud.setBloom ? hud.setBloom(performance.name, performanceIndex, BLOOM_VARIANTS.length, performance.label) : null;
+    if (performance) hud.setBloom ? hud.setBloom(performance.name, state.performance, BLOOM_VARIANTS.length, performance.label) : null;
+    else if (hud.setOwnPerformance) hud.setOwnPerformance();
     hud.setSpeed ? hud.setSpeed(state.speed) : null;
     state.cards = data.count;
     // the right-hand number is the cells the flower carries, which is what the
@@ -307,6 +314,8 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
 
   /** Walk to the next (or previous) performance of the same flower. */
   function cycleBloom(dir = 1) {
+    // the credits has one performance, written into it: there is nothing to walk to
+    if (state.spec && state.spec.own) return;
     state.bloom = (state.performance + dir + BLOOM_VARIANTS.length) % BLOOM_VARIANTS.length;
     const id = state.id;
     state.id = null; // force a rebuild rather than a replay
@@ -387,7 +396,7 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
      */
     shareLink() {
       const q = new URLSearchParams();
-      q.set('bloom', String(state.performance));
+      if (state.performance >= 0) q.set('bloom', String(state.performance));
       q.set('t', (state.elapsed || 0).toFixed(1));
       return `${location.origin}${location.pathname}?${q.toString()}#${state.id || ''}`;
     },
