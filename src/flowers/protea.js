@@ -1,7 +1,7 @@
 import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand, clamp } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
-import { sample } from '../core/phrases.js';
+import { voices } from '../core/phrases.js';
 
 /**
  * King protea.
@@ -11,7 +11,7 @@ import { sample } from '../core/phrases.js';
  * a dome of leaves around a fist of fur, which is what a protea is.
  */
 
-const PH = sample(16);
+const PH = voices();
 const AT = 0.86;
 
 export default defineFlower({
