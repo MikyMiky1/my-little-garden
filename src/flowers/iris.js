@@ -1,7 +1,7 @@
 import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, clamp } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
-import { sample } from '../core/phrases.js';
+import { voices } from '../core/phrases.js';
 
 /**
  * Iris.
@@ -11,7 +11,7 @@ import { sample } from '../core/phrases.js';
  * beard down its middle. Two sword leaves behind it, and a stem that kinks once.
  */
 
-const PH = sample(20);
+const PH = voices();
 const CENTRE = 0.72;
 
 export default defineFlower({
