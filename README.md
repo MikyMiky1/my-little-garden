@@ -75,18 +75,30 @@ A species is a data entry, not a module:
 }
 ```
 
-## Seven blooms per flower
+## How a flower opens
 
-Each flower performs one of seven bloom animations: `stem-out` (the plant
-grows, then the flower opens from the outside in), `tip-in`, `outside-in`,
-`heart-out`, `bottom-up`, `spiral` and `together`. They are timing rewrites of
-the same packed geometry in `src/core/bloom.js`, so a variant costs no extra
-cards.
+Every card carries a start and a span, so the same flower can perform many
+different ways by rewriting those two numbers alone. A **performance** is a
+choreography over the cards: a rank that says which card opens first.
 
-A visit picks one per flower from a per-visit nonce, so the same flower opens
-differently on a different visit while a replay or a step back stays the same
-performance. `?bloom=3` starts the page on a chosen one, and the button in the
-transport row cycles them.
+Nine ranks come out of the geometry the flower was already built with, its
+radius, its height, its angle round the axis and the order it was made in, and
+each one reads forwards or backwards, so there are eighteen orders. Each order
+is paced three ways (rushed, steady, held) and spread over three widths of the
+timeline, and the two orders the flowers were authored with are kept as they
+are. The pool that comes out holds **159 performances**, and it is checked
+rather than assumed: `distinct` in `src/core/bloom.js` throws away any
+performance that opens a stand-in flower the way one already in the pool does,
+so the site never carries two animations a person cannot tell apart.
+
+Nothing is picked by hand and nothing is picked by the visitor. A visit deals
+every flower its own performance from the pool, so no two species repeat one,
+and the next visit deals a different set. The same visit keeps its
+performances, so a replay or a step back stays the same performance.
+`?bloom=12` starts the page on that performance of the pool, and the button in
+the transport row walks through them. The link control puts the performance
+into the address as a pool index, so a shared link lands on the same one in
+someone else's browser.
 
 ## The words
 
@@ -145,9 +157,9 @@ except the per-visit bloom nonce in `sessionStorage`, which is also wrapped.
 - `←` / `→` or a sideways flick to move between flowers, `space` to pause
 - `,` and `.` step the performance back and forward by a second, `[` and `]`
   change the speed from 0.25× to 3×
-- `b` cycles the bloom animation, `w` opens the words panel, `esc` closes a panel
+- `b` walks to the next performance, `w` opens the words panel, `esc` closes a panel
 - `r` replays, `g` opens the garden, `#sunflower` in the URL picks a flower,
-  `?t=12` jumps to that second, `?freeze` holds the frame
+  `?t=12` jumps to that second, `?bloom=12` plays that performance, `?freeze` holds the frame
 
 ## Screen sizes
 
