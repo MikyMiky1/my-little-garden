@@ -1,7 +1,7 @@
 import { defineFlower } from '../core/flower.js';
 import { TAU, add, mul, rand, sub, norm, cross, clamp } from '../core/math.js';
 import { ramp, mix } from '../core/color.js';
-import { sample } from '../core/phrases.js';
+import { voices } from '../core/phrases.js';
 
 /**
  * Sunflower.
@@ -12,7 +12,7 @@ import { sample } from '../core/phrases.js';
  * and the flower still has a stem and a pair of leaves underneath it.
  */
 
-const PH = sample(24);
+const PH = voices();
 const HEAD = [0, 1.06, 0.04];
 const TILT = -0.22;
 
