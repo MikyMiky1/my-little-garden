@@ -1,7 +1,7 @@
 import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
-import { sample } from '../core/phrases.js';
+import { voices } from '../core/phrases.js';
 
 /**
  * Bird of paradise.
@@ -12,7 +12,7 @@ import { sample } from '../core/phrases.js';
  * crane rather than a flower.
  */
 
-const PH = sample(12);
+const PH = voices();
 const AT = [0, 0.86, 0];
 
 export default defineFlower({
