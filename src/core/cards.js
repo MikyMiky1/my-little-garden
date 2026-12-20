@@ -272,8 +272,11 @@ export function buildAtlas(phrases, { marks = MARKS } = {}) {
 // in a thicket of it. So the sentence of the card nearest the middle of the
 // screen is handed to the page instead, where it is sharp at any zoom and reads
 // as the caption it is.
-const FOCUS_NEAR = 3.0; // camera distance at which the words take over
-const FOCUS_FULL = 2.15; // ... and at which they are fully shown
+// how far in the camera has to be, as a fraction of the framed view: the
+// framed view itself differs by species, so an absolute distance showed the
+// words on a small flower before the visitor had zoomed at all
+const FOCUS_NEAR = 0.86;
+const FOCUS_FULL = 0.62;
 const FOCUS_DWELL = 600; // ms a challenger must hold the middle before it wins
 const FOCUS_LEAD = 0.6; // ... and how much closer to the middle it must be
 
@@ -289,6 +292,7 @@ function attachFocus(mesh, data, atlas, onFocus) {
   const localToCam = new THREE.Matrix4();
   const pt = new THREE.Vector3();
   let lastRun = 0;
+  let baseDist = 0;
   let shown = -1;
   let shownScore = Infinity;
   let challenger = -1;
@@ -321,7 +325,13 @@ function attachFocus(mesh, data, atlas, onFocus) {
     camLocal.copy(camera.position);
     mesh.worldToLocal(camLocal);
     const dist = camLocal.length();
-    const strength = Math.min(1, Math.max(0, (FOCUS_NEAR - dist) / (FOCUS_NEAR - FOCUS_FULL)));
+    // the baseline is the framed view, sampled once the bloom has finished
+    // assembling (the intro moves the camera); it only grows if the visitor
+    // pulls back past the framing, so the words never show unasked
+    if (!baseDist || dist > baseDist * 1.1) baseDist = dist;
+    const near = baseDist * FOCUS_NEAR;
+    const full = baseDist * FOCUS_FULL;
+    const strength = Math.min(1, Math.max(0, (near - dist) / Math.max(near - full, 0.001)));
     if (strength <= 0.03) return clear();
 
     // the card nearest the middle of the screen, not the nearest to the lens:
