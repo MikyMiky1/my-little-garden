@@ -1,9 +1,12 @@
 /**
  * The words every flower in this garden is grown from.
  *
- * One sentence, 136 languages. Each flower picks the set it wants: the whole
- * list, a handful, or a slice, because the number of languages is also the
- * number of voices the counters tick through.
+ * One sentence, 200 languages, and every flower carries all of them: the
+ * number of languages is also the number of voices the counters tick through.
+ * Two of the 200 share a phrase with another (Croatian with Bosnian, the two
+ * Chamorros with each other), so the list holds 200 languages and 198 distinct
+ * sentences. That is deliberate: every language he can reach, not one per
+ * alphabet and not one per distinct phrase.
  */
 
 /** [language, the sentence] - alphabetical by nothing in particular, oldest friends first. */
