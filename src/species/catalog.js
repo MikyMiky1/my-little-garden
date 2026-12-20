@@ -604,10 +604,10 @@ export const SPECIES = [
   {
     id: 'ranunculus', name: 'Ranunculus', arch: 'A17', palette: 'butter',
     bloom: 'single', stage: 'open', scale: [0.55, 0.75], height: 0.55,
-    petal: { shape: 'orbicular', count: [13, 16], layers: 6, curl: 0.62, twist: 0.04 },
-    centre: { type: 'cluster', size: 0.03 },
+    petal: { shape: 'orbicular', count: [18, 22], layers: 2, curl: 0.62, twist: 0.04 },
+    centre: { type: 'cluster', size: 0.12 },
     stem: { form: 'erect', leaves: 2, leaf: 'blade' },
-    s: { petalTip: 'round', ball: 1.0, innerClose: true },
+    s: { petalTip: 'round', ball: 0.7, innerClose: false },
   },
   {
     id: 'carnation', name: 'Carnation', arch: 'A17', palette: 'blush',
