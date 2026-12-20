@@ -34,10 +34,16 @@ function loadWords() {
     const raw = localStorage.getItem(WORDS_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
     if (!parsed || typeof parsed !== 'object') return null;
-    const lines = Array.isArray(parsed.lines) ? parsed.lines.filter((l) => typeof l === 'string' && l.trim()) : [];
-    const name = typeof parsed.name === 'string' ? parsed.name.trim() : '';
-    const quote = typeof parsed.quote === 'string' ? parsed.quote.trim() : '';
-    return lines.length || name || quote ? { lines, name, quote } : null;
+    // one sentence on the cards, one dedication under the quote. Older visits
+    // stored a list of lines and a name; the first line becomes the sentence
+    // and the name becomes the dedication, so nothing anyone typed is lost.
+    const sentence = typeof parsed.sentence === 'string'
+      ? parsed.sentence.trim()
+      : (Array.isArray(parsed.lines) ? (parsed.lines.find((l) => typeof l === 'string' && l.trim()) || '').trim() : '');
+    const dedication = typeof parsed.dedication === 'string'
+      ? parsed.dedication.trim()
+      : (typeof parsed.name === 'string' && parsed.name.trim() ? `for ${parsed.name.trim()}` : (typeof parsed.quote === 'string' ? parsed.quote.trim() : ''));
+    return sentence || dedication ? { sentence, dedication } : null;
   } catch {
     return null;
   }
@@ -52,14 +58,11 @@ function saveWords(words) {
   }
 }
 
-/** Fill `count` cells from whatever the person wrote: their lines, then the
- *  name, then the quote, repeating until every card has words on it. */
+/** Every cell carries the one sentence the person wrote. */
 function wordsIntoPhrases(words, count) {
-  const base = [...words.lines];
-  if (words.name) base.push(words.name);
-  if (words.quote) base.push(words.quote);
-  if (!base.length) return null;
-  return Array.from({ length: count }, (_, i) => ({ lang: 'yours', text: base[i % base.length] }));
+  const sentence = (words && words.sentence) || '';
+  if (!sentence) return null;
+  return Array.from({ length: count }, () => ({ lang: 'yours', text: sentence }));
 }
 
 /** A number that is the same all visit and different next visit: it lets a
@@ -211,6 +214,7 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     engine.setMood(spec.mood || {});
 
     hud.setFlower(spec, indexOf(key));
+    if (hud.setDedication) hud.setDedication(state.words ? state.words.dedication : '');
     hud.setBloom ? hud.setBloom(performance.name, performanceIndex, BLOOM_VARIANTS.length, performance.label) : null;
     hud.setSpeed ? hud.setSpeed(state.speed) : null;
     state.cards = data.count;
@@ -336,16 +340,16 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
    * does not change.
    */
   function setWords(next) {
-    const clean = next && ((next.lines && next.lines.length) || next.name || next.quote)
+    const clean = next && ((next.sentence && String(next.sentence).trim()) || (next.dedication && String(next.dedication).trim()))
       ? {
-          lines: (next.lines || []).map((l) => String(l).trim()).filter(Boolean),
-          name: String(next.name || '').trim(),
-          quote: String(next.quote || '').trim(),
+          sentence: String(next.sentence || '').trim(),
+          dedication: String(next.dedication || '').trim(),
         }
       : null;
 
     state.words = clean;
     saveWords(clean);
+    if (hud.setDedication) hud.setDedication(clean ? clean.dedication : '');
 
     if (!state.atlas || !state.spec) return clean; // the next build picks it up
     const cells = state.spec.phrases.length;
