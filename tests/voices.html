@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><title>voices</title>
+<style>body{background:#0a0610;color:#f7edf2;font:13px ui-monospace,monospace;margin:0;padding:12px}
+#out{display:block}#out>div{display:flex;align-items:baseline;gap:14px;border-bottom:1px solid #241d30;padding:5px 0}
+b{width:96px;color:#ff8fb0;font-weight:600;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+span{font-size:30px}</style>
+</head><body><div id="out"></div>
+<script type="module">
+import { I_LOVE_YOU, VOICES } from '../src/core/phrases.js';
+const map = new Map(I_LOVE_YOU);
+document.getElementById('out').innerHTML = VOICES.map((n) =>
+  `<div><b>${n}</b><span>${map.get(n)}</span></div>`).join('');
+</script></body></html>

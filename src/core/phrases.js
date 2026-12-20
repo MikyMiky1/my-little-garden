@@ -157,6 +157,36 @@ export function sample(n, list = I_LOVE_YOU) {
   return phrases(out);
 }
 
+
+/**
+ * The garden's voice set.
+ *
+ * One language per distinct script. The rule the set is built on: no two cards
+ * in one flower may be the same picture written in a different language. So
+ * Chinese stands for the Han script and Cantonese is out; Arabic stands for the
+ * Arabic script and Persian, Urdu, Pashto, Kurdish and Uyghur are out; Hindi
+ * stands for Devanagari and Marathi, Nepali and Bhojpuri are out; Russian
+ * stands for Cyrillic and Ukrainian, Bulgarian and Kazakh are out. What is left
+ * is the largest set of languages that a person can actually tell apart at the
+ * size a card is drawn.
+ *
+ * The last three are the obscure ones: Cherokee, Mongolian and Tibetan carry
+ * scripts almost nobody expects to meet, which is the point of them.
+ */
+export const VOICES = [
+  'English', 'Spanish', 'Vietnamese',
+  'Russian', 'Greek',
+  'Arabic', 'Hebrew',
+  'Hindi', 'Bengali', 'Punjabi', 'Gujarati', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Sinhala',
+  'Thai', 'Lao', 'Khmer', 'Burmese', 'Tibetan',
+  'Georgian', 'Armenian', 'Amharic',
+  'Korean', 'Japanese', 'Chinese',
+  'Cherokee', 'Mongolian',
+];
+
+/** The voice set, ready for the renderer. */
+export const voices = () => named(VOICES);
+
 /** A named few, when a flower wants the languages to mean something. */
 export const HANDFUL = ['English', 'Arabic', 'Spanish', 'French', 'Japanese', 'Korean', 'Hindi', 'Swahili'];
 

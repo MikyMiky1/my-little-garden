@@ -1,7 +1,7 @@
 import { CardBuilder } from '../core/cards.js';
 import { sculpt } from '../core/shapes.js';
 import { mulberry32 } from '../core/rng.js';
-import { sample } from '../core/phrases.js';
+import { voices, VOICES } from '../core/phrases.js';
 import { STAGES } from '../core/flower.js';
 import { palette } from './palettes.js';
 import { buildSpecies } from './build.js';
@@ -57,7 +57,7 @@ export function makeSpeciesFlower(entry) {
     stages: STAGES,
     seed,
     accent: pal.stops[2],
-    phrases: sample(24),
+    phrases: voices(),
     arch: sp.arch,
     archLabel: sp.archLabel,
     species: sp,
@@ -84,7 +84,7 @@ export function makeSpeciesFlower(entry) {
         const s = sculpt(builder, {
           rnd: rng || mulberry32(seed),
           atlas,
-          phraseCount: 24,
+          phraseCount: VOICES.length,
           origin: [0, 0.5, 0],
           cardScale: quality.cardScale,
           density,
