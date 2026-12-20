@@ -22,6 +22,17 @@
 <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="./assets/touch-icon.png" />
 <link rel="stylesheet" href="./styles/base.css" />
+  <!-- one face for one entry: the credits name is set in Grandstander, and nothing
+       else on the page asks for it (see src/flowers/credits.js) -->
+  <style>
+    @font-face {
+      font-family: 'Credits';
+      font-style: normal;
+      font-weight: 600;
+      font-display: swap;
+      src: url(./assets/fonts/grandstander-2.woff2) format('woff2');
+    }
+  </style>
 <link rel="stylesheet" href="./styles/garden.css" />
 
 <script type="importmap">
