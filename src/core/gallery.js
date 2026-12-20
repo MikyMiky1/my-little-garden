@@ -62,11 +62,6 @@ function wordsIntoPhrases(words, count) {
   return Array.from({ length: count }, (_, i) => ({ lang: 'yours', text: base[i % base.length] }));
 }
 
-/** How many different sentences the cards are actually carrying. */
-function distinctPhrases(list) {
-  return new Set(list.map((p) => p.text)).size;
-}
-
 /** A number that is the same all visit and different next visit: it lets a
  *  flower perform a different bloom each time you come back, while a replay or
  *  a step back stays the same performance. */
@@ -219,7 +214,10 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     hud.setBloom ? hud.setBloom(performance.name, performanceIndex, BLOOM_VARIANTS.length, performance.label) : null;
     hud.setSpeed ? hud.setSpeed(state.speed) : null;
     state.cards = data.count;
-    hud.setTotals(state.cards, distinctPhrases(state.phrases));
+    // the right-hand number is the cells the flower carries, which is what the
+    // left-hand one counts as they land: two languages can share one phrase, and
+    // counting distinct text there left the total short of the cells
+    hud.setTotals(state.cards, state.phrases.length);
     hud.setCounts(0, 0);
     hud.setPlaying(state.running);
     hud.setReady(true);
@@ -354,7 +352,7 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     const list = clean ? wordsIntoPhrases(clean, cells) || state.spec.phrases : state.spec.phrases;
     list.forEach((phrase, i) => state.atlas.redraw(i, phrase.text));
     state.phrases = list;
-    hud.setTotals(state.cards, distinctPhrases(list));
+    hud.setTotals(state.cards, list.length);
     return clean;
   }
 
