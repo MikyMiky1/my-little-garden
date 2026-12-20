@@ -1,7 +1,7 @@
 import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
-import { sample } from '../core/phrases.js';
+import { voices } from '../core/phrases.js';
 
 /**
  * Hibiscus.
@@ -11,7 +11,7 @@ import { sample } from '../core/phrases.js';
  * signature: a hibiscus is the flower with a stick through it.
  */
 
-const PH = sample(18);
+const PH = voices();
 const AT = 0.92;
 
 export default defineFlower({
