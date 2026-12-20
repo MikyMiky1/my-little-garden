@@ -1,7 +1,7 @@
 import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand, fibonacciSphere } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
-import { sample } from '../core/phrases.js';
+import { voices } from '../core/phrases.js';
 
 /**
  * Moonflower.
@@ -12,7 +12,7 @@ import { sample } from '../core/phrases.js';
  * a lot, which is what makes it read as a moonflower and not a daisy.
  */
 
-const PH = sample(18);
+const PH = voices();
 const AT = 0.9;
 
 export default defineFlower({
