@@ -340,6 +340,13 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
       el.bloom.setAttribute('aria-label', `Bloom ${index + 1} of ${total}: ${label || name}. Play the next one.`);
     },
 
+    /** An entry whose performance is written into it: nothing to walk through. */
+    setOwnPerformance() {
+      el.bloom.innerHTML = '<span class="bloom__name">one take</span>'
+        + '<span class="bloom__count">1/1</span>';
+      el.bloom.setAttribute('aria-label', 'This one has a single performance. Nothing to change.');
+    },
+
     setSpeed(speed) {
       el.speed.textContent = `${speed % 1 === 0 ? speed : speed.toFixed(1)}\u00d7`;
     },
