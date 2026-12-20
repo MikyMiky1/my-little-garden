@@ -154,7 +154,9 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     // one typeface per species: the face is the species' voice, so the atlas
     // is not drawn until it is on the machine (or has had a moment to arrive)
     const typeface = spec.typeface || TYPEFACES[indexOf(key) % TYPEFACES.length];
-    await loadTypeface(typeface);
+    // an entry may ask for more than one face (the credits sets a face per
+    // letter), and all of them have to be on the machine before it draws
+    await Promise.all([typeface, ...(spec.typefaces || [])].map((f) => loadTypeface(f)));
     const atlas = buildAtlas(phrases, { family: typeface });
     state.phrases = phrases;
     if (state.words) {
