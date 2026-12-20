@@ -19,34 +19,47 @@ import { ramp } from '../core/color.js';
 const LINES = ['Miky', 'Mikx'];
 
 /**
- * The two lines do not queue, they collide. Mikx comes up from underneath the
- * frame and hits; Miky is knocked upward by it and settles a beat later. Both
- * are still by the end, because a credit has to be read.
+ * One face per letter. The eight letters of the name are set in eight
+ * different faces, picked so the word reads as a hand-set sign rather than a
+ * word processor: a bouncy script, a swash, a fat rounded one, a techno one.
+ * Each is a latin subset of a face the garden already ships (see the @font-face
+ * block in index.html).
  */
-const ARRIVAL = [
-  { start: 0.32, spread: 0.2, lift: 0.26, sway: 0.1, span: 0.42 },  // Miky, knocked
-  { start: 0.03, spread: 0.24, lift: 1.15, sway: 0.3, span: 0.3 },  // Mikx, the hit
+const FACES = [
+  'Credits1', // M - Grandstander
+  'Credits2', // i - Gluten
+  'Credits3', // k - Sansita Swashed
+  'Credits4', // y - Baloo Da 2
+  'Credits5', // M - Tektur
+  'Credits6', // i - Anybody
+  'Credits7', // k - Phudu
+  'Credits8', // x - Comfortaa
 ];
-const AT = 0.62; // the word sits a little above the middle of the frame
+
+const AT = 0.62; // the block sits a little above the middle of the frame
+const WORLD = 2.3; // the block spans this across
+const CAP = 150; // the cap height every letter is normalised to, in mask pixels
+const TRACKING = 0.03; // between letters, as a fraction of a cap height
 
 export default {
   id: 'credits',
   name: 'MikyMikx',
   subtitle: 'the credits',
   quote: '',
-  duration: 8.5,
+  duration: 9,
   seed: 0x6d696b79,
   own: true,
-  typeface: 'Credits',
+  bare: true, // no stage words: this is not a flower
+  typeface: 'Credits1',
+  typefaces: ['Credits2', 'Credits3', 'Credits4', 'Credits5', 'Credits6', 'Credits7', 'Credits8'],
 
   stages: [
-    { id: 'arrive', label: 'arrive', from: 0, to: 0.5 },
-    { id: 'turn', label: 'turn', from: 0.5, to: 0.72 },
-    { id: 'hold', label: 'hold', from: 0.72, to: 0.86 },
-    { id: 'name', label: 'name', from: 0.86, to: 1 },
+    { id: 'write', label: 'write', from: 0, to: 0.62 },
+    { id: 'hold', label: 'hold', from: 0.62, to: 0.86 },
+    { id: 'settle', label: 'settle', from: 0.86, to: 0.95 },
+    { id: 'name', label: 'name', from: 0.95, to: 1 },
   ],
 
-  // one phrase: the name itself, so every card in the word is the word
   // one dot per card: the name is the arrangement, so the card has nothing to say
   phrases: [{ lang: 'name', text: '\u2022' }],
 
@@ -57,89 +70,124 @@ export default {
     const rng = mulberry32(0x6d696b79);
     const builder = new CardBuilder();
 
-    /* ------------------------------------------------------------ the letters */
+    /* -------------------------------------------------------------- the lines */
 
-    // Each line of the name is drawn once into a canvas and read back as a mask.
-    // A card sits at every point of ink, so the name is the cards, not a picture
-    // of one, and the two lines arrive one after the other.
-    const FONT_PX = 240;
+    // Each line is composed letter by letter, each letter in its own face at a
+    // size normalised to the same cap height, so eight faces with eight sets of
+    // metrics still sit on one baseline. The line is then read back as a mask
+    // and a card is put at every point of ink.
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
-    const face = '600 ' + FONT_PX + 'px "Credits", "Trebuchet MS", sans-serif';
 
-    function maskOf(text) {
-      ctx.font = face;
-      const w = Math.ceil(ctx.measureText(text).width) + 40;
-      const h = Math.round(FONT_PX * 1.4);
+    function composeLine(text, first) {
+      // measure first: every letter at CAP, plus tracking
+      let total = 0;
+      const widths = [];
+      for (let i = 0; i < text.length; i++) {
+        const face = FACES[(first + i) % FACES.length];
+        ctx.font = `600 100px "${face}", sans-serif`;
+        const cap = ctx.measureText('H').actualBoundingBoxAscent || 70;
+        const size = (CAP / cap) * 100;
+        ctx.font = `600 ${size}px "${face}", sans-serif`;
+        const w = ctx.measureText(text[i]).width;
+        widths.push({ face, size, w });
+        total += w + CAP * TRACKING;
+      }
+      const pad = CAP * 0.5;
+      const w = Math.ceil(total + pad * 2);
+      const h = Math.ceil(CAP * 2.4);
       canvas.width = w;
       canvas.height = h;
-      ctx.font = face;
-      ctx.fillStyle = '#fff';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
       ctx.clearRect(0, 0, w, h);
-      ctx.fillText(text, w / 2, h / 2);
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+
+      const baseline = h * 0.5 + CAP * 0.5;
+      let pen = pad;
+      const spans = [];
+      for (let i = 0; i < text.length; i++) {
+        const { face, size, w: lw } = widths[i];
+        ctx.font = `600 ${size}px "${face}", sans-serif`;
+        ctx.fillText(text[i], pen, baseline);
+        spans.push([pen, pen + lw]);
+        pen += lw + CAP * TRACKING;
+      }
       const data = ctx.getImageData(0, 0, w, h).data;
       const alpha = (x, y) => data[((y * w + x) * 4) + 3] || 0;
-      let x0 = w, x1 = 0, y0 = h, y1 = 0;
+      // the ink's own top and bottom: the canvases are padded, and stacking
+      // them by their height would leave a gap that is not in the type
+      let y0 = h;
+      let y1 = 0;
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
           if (alpha(x, y) <= 120) continue;
-          if (x < x0) x0 = x;
-          if (x > x1) x1 = x;
           if (y < y0) y0 = y;
           if (y > y1) y1 = y;
         }
       }
-      return { alpha, w, h, x0, x1, y0, y1 };
+      return { alpha, w, h, spans, y0, y1 };
     }
 
+    // both lines composed first, so the pair can be centred as one block
+    const composed = LINES.map((text, line) => ({ text, line, ...composeLine(text, line * 4) }));
+    const scale = WORLD / Math.max(...composed.map((c) => c.w));
+    const heights = composed.map((c) => (c.y1 - c.y0) * scale);
+    const lineGap = CAP * 0.1 * scale;   // one wordmark, not two objects
+    const blockH = heights[0] + lineGap + heights[1];
+
     const rows = quality.small ? 26 : 32;
-    const world = 2.0;   // each line spans this across
-    const gap = 0.34;     // between the two lines
+    const letters = LINES.join('').length;
 
-    LINES.forEach((text, line) => {
-      const m = maskOf(text);
-      const boxW = Math.max(1, m.x1 - m.x0);
-      const boxH = Math.max(1, m.y1 - m.y0);
-      const scale = world / boxW;
-      const rowWorld = (boxH * scale) / rows;
+    composed.forEach((c, line) => {
+      const midLineY = line === 0
+        ? AT + (blockH / 2 - heights[0] / 2)
+        : AT - (blockH / 2 - heights[1] / 2);
+      const inkMid = (c.y0 + c.y1) / 2;
+      const rowWorld = heights[line] / rows;
       const cardW = rowWorld * 4 * 1.35;
-      const colStep = Math.max(1, Math.round((cardW * 0.055) / scale));
-      const rowStep = Math.max(1, Math.round(boxH / rows));
-      const midY = AT + (line === 0 ? gap : -gap);
-      const move = ARRIVAL[line];
+      const colStep = Math.max(1, Math.round((cardW * 0.032) / scale));
+      const rowStep = Math.max(1, Math.round((c.y1 - c.y0) / rows));
 
-      for (let y = m.y0; y <= m.y1; y += rowStep) {
-        for (let x = m.x0; x <= m.x1; x += colStep) {
-          const sx = Math.min(m.x1, x + Math.round(rand(rng, -0.25, 0.25) * colStep));
-          const sy = Math.min(m.y1, y + Math.round(rand(rng, -0.25, 0.25) * rowStep));
-          if (m.alpha(sx, sy) <= 120) continue;
+      // where each letter starts and ends, as a fraction of the line: the
+      // write-on runs through the letters in reading order
+      const letterAt = (x) => {
+        for (let i = 0; i < c.spans.length; i++) {
+          if (x >= c.spans[i][0] && x <= c.spans[i][1]) return i;
+        }
+        return x < c.spans[0][0] ? 0 : c.spans.length - 1;
+      };
 
-          const px = (sx - (m.x0 + boxW / 2)) * scale;
-          const py = midY + ((m.y0 + boxH / 2) - sy) * scale;
-          const across = (px / (world / 2) + 1) / 2;
-          const start = move.start + across * move.spread + rand(rng, 0, 0.06);
+      for (let y = c.y0; y <= c.y1; y += rowStep) {
+        for (let x = 0; x < c.w; x += colStep) {
+          const sx = Math.min(c.w - 1, x + Math.round(rand(rng, -0.25, 0.25) * colStep));
+          const sy = Math.min(c.h - 1, y + Math.round(rand(rng, -0.25, 0.25) * rowStep));
+          if (c.alpha(sx, sy) <= 120) continue;
 
-          // the hit comes up through the frame; the knocked line only lifts a
-          // little, so the eye reads one thing pushing the other
-          const from = [
-            px + rand(rng, -move.sway, move.sway),
-            py - move.lift * rand(rng, 0.7, 1.15),
-            rand(rng, -0.35, 0.35),
-          ];
+          const px = (sx - c.w / 2) * scale;
+          const py = midLineY + (inkMid - sy) * scale;
+          const across = (px / (WORLD / 2) + 1) / 2;
+
+          // the pen runs left to right across both lines, letter by letter
+          const letter = letterAt(sx);
+          const withinLetter = (sx - c.spans[letter][0]) / Math.max(1, c.spans[letter][1] - c.spans[letter][0]);
+          const order = (line * c.spans.length + letter) / letters;
+          const start = 0.03 + order * 0.52 + withinLetter * 0.05 + rand(rng, 0, 0.02);
+
+          // it arrives from just behind the pen, so the stroke reads as written
+          const from = [px - 0.16 * rand(rng, 0.6, 1.2), py + 0.05 * rand(rng, -1, 1), rand(rng, -0.12, 0.12)];
 
           builder.add({
             p: [px, py, rand(rng, -0.02, 0.02)],
             q: [0, 0, 0, 1],
             sp: from,
-            sq: [rand(rng, -1, 1), rand(rng, -1, 1), rand(rng, -1, 1), rand(rng, 0.2, 1)],
+            sq: [0, 0, 0, 1],
             s: cardW,
             c: ramp(['#ff5f92', '#ffb36b', '#ffe9a8'], across),
             start,
-            span: move.span * rand(rng, 0.85, 1.1),
+            span: 0.16,
             seed: rng(),
-            arc: rand(rng, 0.02, 0.08),
+            arc: rand(rng, 0.005, 0.03),
             m: 1,
             phrase: 0,
             shade: 0.8 + 0.25 * Math.sin(across * 6.2),
