@@ -1,7 +1,7 @@
 import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
-import { sample } from '../core/phrases.js';
+import { voices } from '../core/phrases.js';
 
 /**
  * Wisteria.
@@ -11,7 +11,7 @@ import { sample } from '../core/phrases.js';
  * about it stands up.
  */
 
-const PH = sample(14);
+const PH = voices();
 const TOP = 1.16;
 
 export default defineFlower({
