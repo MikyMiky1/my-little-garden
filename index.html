@@ -58,7 +58,11 @@
     <p class="titleblock__sub" id="flower-sub">one sentence, every language</p>
   </section>
 
-  <blockquote class="quote" id="quote"></blockquote>
+  <div class="caption">
+    <blockquote class="quote" id="quote"></blockquote>
+    <p class="dedication" id="dedication" hidden></p>
+    <p class="focusline" id="focusline" aria-live="polite"></p>
+  </div>
 
   <div class="readout">
     <dl class="counts">
@@ -97,21 +101,15 @@
       <p class="words-panel__title">your own words</p>
       <button id="words-close" type="button" class="words-panel__close" aria-label="Close">close</button>
     </div>
-    <p class="words-panel__note">Every card in the flower carries one of these. Type your own lines, add a name and a quote, and the garden says them instead. They stay on this device.</p>
+    <p class="words-panel__note">One sentence, and every card in the flower carries it. The dedication is your own line under the flower's quote; it is not put on the cards. They stay on this device.</p>
     <label class="field">
-      <span class="field__label">your lines</span>
-      <textarea id="words-lines" class="field__input field__input--area" rows="3" placeholder="one line per row"></textarea>
+      <span class="field__label">your sentence</span>
+      <input id="words-sentence" class="field__input" type="text" placeholder="the one sentence the flower is made of" autocomplete="off" />
     </label>
-    <div class="field-row">
-      <label class="field">
-        <span class="field__label">a name</span>
-        <input id="words-name" class="field__input" type="text" placeholder="who it is for" autocomplete="off" />
-      </label>
-      <label class="field">
-        <span class="field__label">a quote</span>
-        <input id="words-quote" class="field__input" type="text" placeholder="something they said" autocomplete="off" />
-      </label>
-    </div>
+    <label class="field">
+      <span class="field__label">a dedication</span>
+      <input id="words-dedication" class="field__input" type="text" placeholder="from me to you" autocomplete="off" />
+    </label>
     <div class="words-panel__foot">
       <button id="words-apply" type="button" class="words-panel__apply">use these words</button>
       <button id="words-reset" type="button" class="words-panel__reset">back to the 200</button>
