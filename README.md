@@ -113,20 +113,26 @@ translated. Two languages in the same script are both kept on purpose: he
 wants every language he can reach, not one per alphabet.
 
 The **words** panel edits the pool, and the change is live: type a line, and
-every card pointing at that phrase redraws. A name and a quote join the same
-pool as two more entries, so they come up in rotation with the rest of the
-lines rather than sitting in a card or a flower of their own. That is
-deliberate: the garden is made of one repeated sentence, and a name dropped
-into a fixed slot would make it a different object.
+every card pointing at that phrase redraws. It takes **one sentence**, because
+only one thing is the thing that changes, and that sentence is what every card
+in the flower carries.
+
+The panel also takes a **dedication**, one free line ("from me to you"). It is
+not put on the cards: it shows as its own line under the flower's quote, so a
+flower can be sent to someone without turning the garden into a different
+object.
+
+Under those two, the caption carries a third line while the camera is close
+enough to read a card: that card's sentence, in whichever of the two hundred
+languages it carries. The flower's quote never changes and is never replaced.
 
 The pool can arrive in the link:
 
 ```
-?words=the%20garden%20remembers%0Awhat%20the%20summer%20said&name=Miky&quote=for%20you
+?words=the%20garden%20remembers&dedication=from%20Miky%20to%20you
 ?panel=words      open the editor on load, ready to type
 ```
 
-Lines are separated by `%0A`.
 
 ### Text at the edge of a cell
 
