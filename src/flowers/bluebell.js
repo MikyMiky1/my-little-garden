@@ -1,7 +1,7 @@
 import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
-import { sample } from '../core/phrases.js';
+import { voices } from '../core/phrases.js';
 
 /**
  * Bluebell.
@@ -11,7 +11,7 @@ import { sample } from '../core/phrases.js';
  * bluebell; the bells alone would just be a row of dots.
  */
 
-const PH = sample(12);
+const PH = voices();
 
 export default defineFlower({
   id: 'bluebell',
