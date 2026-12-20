@@ -170,8 +170,10 @@ export function sample(n, list = I_LOVE_YOU) {
  * is the largest set of languages that a person can actually tell apart at the
  * size a card is drawn.
  *
- * The last three are the obscure ones: Cherokee, Mongolian and Tibetan carry
- * scripts almost nobody expects to meet, which is the point of them.
+ * The last two are the obscure ones: Cherokee and Tibetan carry scripts almost
+ * nobody expects to meet, which is the point of them. Mongolian is deliberately
+ * absent: the Mongolian entry in the list is written in Cyrillic, so it is
+ * Russian's picture with different words on it.
  */
 export const VOICES = [
   'English', 'Spanish', 'Vietnamese',
@@ -181,7 +183,7 @@ export const VOICES = [
   'Thai', 'Lao', 'Khmer', 'Burmese', 'Tibetan',
   'Georgian', 'Armenian', 'Amharic',
   'Korean', 'Japanese', 'Chinese',
-  'Cherokee', 'Mongolian',
+  'Cherokee',
 ];
 
 /** The voice set, ready for the renderer. */
