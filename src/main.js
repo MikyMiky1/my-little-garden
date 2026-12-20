@@ -30,8 +30,10 @@ const hud = createHud({
   getWords: () => garden.getWords(),
 });
 
-// ?bloom=3 starts on that bloom of the set, the same way ?t= starts mid-performance
-const startBloom = Number(new URLSearchParams(location.search).get('bloom')) || 0;
+// ?bloom=12 plays that performance of the pool, the same way ?t= starts
+// mid-performance; without it the visit deals each flower its own
+const bloomParam = new URLSearchParams(location.search).get('bloom');
+const startBloom = bloomParam === null ? null : Math.max(0, Math.floor(Number(bloomParam)) || 0);
 
 // ?words=hello%0Aworld&name=Sam&quote=... carries someone's own words in the
 // link itself, so a garden can be sent to the person it is for
