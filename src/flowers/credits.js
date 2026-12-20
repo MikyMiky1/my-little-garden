@@ -42,6 +42,13 @@ const WORLD = 2.3; // the block spans this across
 const CAP = 150; // the cap height every letter is normalised to, in mask pixels
 const TRACKING = 0.06; // between letters, as a fraction of a cap height
 const GAP = 0.42; // between the two lines: enough for the y to clear the M below
+// Measured against the render at 390 px: the lower line is further from the
+// camera, so it comes out smaller and nearer the middle of the frame. These
+// put the two Ms in one column with the same height. LIFT sizes the line,
+// LIFT_Y stretches it a touch more vertically, SHIFT slides it back out.
+const LIFT = 1.084;
+const LIFT_Y = 1.077;
+const SHIFT = 0.022;
 
 export default {
   id: 'credits',
@@ -133,18 +140,24 @@ export default {
       line.glyphs.forEach((g, i) => {
         ctx.save();
         if (i === 0) {
-          // the M of each line, scaled into the same box
-          const sx = M_BOX / Math.max(1, g.right - g.left);
+          // The M of each line, scaled into the same box. The anchor is set so
+          // the glyph's ink, not its advance, lands on [pen, pen + M_BOX] and
+          // on [baseline - CAP, baseline]: every face carries its own side
+          // bearing and descent, and anchoring on the pen alone leaves the two
+          // Ms a few pixels apart even when the boxes match.
+          // the ink is as wide as the two bearings put together, not as wide
+          // as their difference: that is what makes the M fill the box
+          const sx = M_BOX / Math.max(1, g.right + g.left);
           const sy = CAP / Math.max(1, g.up + g.down);
-          ctx.translate(pen, baseline + g.down * sy);
+          ctx.translate(pen, baseline);
           ctx.scale(sx, sy);
           ctx.font = `600 ${g.size}px "${g.style.face}", sans-serif`;
           if (g.style.bold) {
             ctx.lineWidth = g.size * g.style.bold;
             ctx.strokeStyle = '#fff';
-            ctx.strokeText(g.ch, -g.left, 0);
+            ctx.strokeText(g.ch, g.left, -g.down);
           }
-          ctx.fillText(g.ch, -g.left, 0);
+          ctx.fillText(g.ch, g.left, -g.down);
           ctx.restore();
           spans.push([pen, pen + M_BOX]);
           pen += M_BOX + CAP * TRACKING;
@@ -187,12 +200,29 @@ export default {
 
       for (let y = 0; y < H; y += rowStep) {
         for (let x = 0; x < W; x += colStep) {
-          const sx = Math.min(W - 1, x + Math.round(rand(rng, -0.25, 0.25) * colStep));
-          const sy = Math.min(H - 1, y + Math.round(rand(rng, -0.25, 0.25) * rowStep));
-          if (c.alpha(sx, sy) <= 120) continue;
+          // The Ms keep the grid exactly: they are the two letters that have to
+          // line up, and the scatter every other letter gets would move their
+          // edges by a dot's width against each other.
+          const onM = c.spans.length > 0 && x >= c.spans[0][0] && x <= c.spans[0][1];
+          // the draw is taken either way, so the rest of the word keeps the
+          // scatter it had before the Ms were pinned
+          const jx = Math.round(rand(rng, -0.25, 0.25) * colStep);
+          const jy = Math.round(rand(rng, -0.25, 0.25) * rowStep);
+          const sx = Math.min(W - 1, x + (onM ? 0 : jx));
+          const sy = Math.min(H - 1, y + (onM ? 0 : jy));
+          if (c.alpha(sx, sy) <= (onM ? 40 : 120)) continue;
 
-          const px = (sx - W / 2) * scale;
-          const py = midLineY + (H / 2 - sy) * scale;
+          // The block is looked at from above, so the lower line sits further
+          // from the camera and comes out both smaller and nearer the middle of
+          // the frame. The second line is drawn LIFT times bigger in the world
+          // so that it lands the same size and in the same column on screen.
+          // LIFT was measured at 390 px against the render: the lower M's left
+          // edge sat 10 px inside the upper one before it.
+          const lift = c.line === 0 ? 1 : LIFT;
+          const liftY = c.line === 0 ? 1 : LIFT_Y;
+          const nudge = c.line === 0 ? 0 : SHIFT;
+          const px = (sx - W / 2) * scale * lift + nudge;
+          const py = midLineY + (H / 2 - sy) * scale * liftY;
           const across = (px / (WORLD / 2) + 1) / 2;
 
           const letter = letterAt(sx);
@@ -209,7 +239,7 @@ export default {
             q: [0, 0, 0, 1],
             sp: from,
             sq: [0, 0, 0, 1],
-            s: cardW,
+            s: cardW * lift,
             c: ramp(['#ff5f92', '#ffb36b', '#ffe9a8'], across),
             start,
             span: 0.16,
