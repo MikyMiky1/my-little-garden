@@ -245,7 +245,8 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
       document.title = `${spec.name} — my little garden`;
 
       el.stages.innerHTML = '';
-      spec.stages.forEach((stage) => {
+      // an entry that is not a flower has no bud, stem or bloom to name
+      if (!spec.bare) spec.stages.forEach((stage) => {
         const li = document.createElement('li');
         li.textContent = stage.label;
         li.dataset.from = String(stage.from);
