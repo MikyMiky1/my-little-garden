@@ -39,11 +39,14 @@ const startBloom = bloomParam === null ? null : Math.max(0, Math.floor(Number(bl
 // link itself, so a garden can be sent to the person it is for
 function wordsFromUrl() {
   const q = new URLSearchParams(location.search);
-  const words = q.get('words');
-  const name = q.get('name');
-  const quote = q.get('quote');
-  if (!words && !name && !quote) return null;
-  return { lines: words ? words.split('\n') : [], name: name || '', quote: quote || '' };
+  // one sentence on the cards, one dedication under the quote. ?name= and
+  // ?quote= are the older shape and still resolve, so old links keep working.
+  const sentence = (q.get('words') || '').split('\n')[0].trim();
+  const dedication = (q.get('dedication') || '').trim()
+    || (q.get('name') ? `for ${q.get('name').trim()}` : '')
+    || (q.get('quote') || '').trim();
+  if (!sentence && !dedication) return null;
+  return { sentence, dedication };
 }
 
 const linkedWords = wordsFromUrl();
