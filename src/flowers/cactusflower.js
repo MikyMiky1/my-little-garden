@@ -1,7 +1,7 @@
 import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand, clamp } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
-import { sample } from '../core/phrases.js';
+import { voices } from '../core/phrases.js';
 
 /**
  * Cactus flower.
@@ -11,7 +11,7 @@ import { sample } from '../core/phrases.js';
  * flower on its own would be a daisy, so the body stays.
  */
 
-const PH = sample(12);
+const PH = voices();
 const BODY = 0.44;
 
 export default defineFlower({
