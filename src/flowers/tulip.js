@@ -1,7 +1,7 @@
 import { defineFlower } from '../core/flower.js';
 import { TAU, add, mul, norm, rand, clamp } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
-import { sample } from '../core/phrases.js';
+import { voices } from '../core/phrases.js';
 
 /**
  * Tulip.
@@ -11,7 +11,7 @@ import { sample } from '../core/phrases.js';
  * that makes a tulip, so the petals stay overlapped until the very end.
  */
 
-const PH = sample(16);
+const PH = voices();
 const CUP_Y = 0.62;
 
 export default defineFlower({
