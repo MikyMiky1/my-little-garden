@@ -32,6 +32,10 @@ export const FLOWERS = [
   { id: 'cactusflower', name: 'Cactus Flower', note: 'spines first, then a crown', accent: '#a8ff6a', load: () => import('./cactusflower.js') },
   { id: 'crystal', name: 'Glass Flower', note: 'shards catching light', accent: '#8ff0ff', load: () => import('./crystal.js') },
   { id: 'ember', name: 'Ember', note: 'a flower made of fire', accent: '#ff8a3d', load: () => import('./ember.js') },
+
+  // 101: not a flower. The credits, written in the same cards, with a
+  // performance of its own rather than one dealt from the pool.
+  { id: 'credits', name: 'MikyMikx', note: 'the credits', accent: '#ffd166', load: () => import('./credits.js') },
 ];
 
 export const ORDER = FLOWERS.map((f) => f.id);
