@@ -605,7 +605,9 @@ body.is-swapping .app {
   }
   .bloom__count {
     display: inline;
-    letter-spacing: 0.06em;
+    /* a three-digit count in a pool of 159 still has to fit the button */
+    font-size: 9px;
+    letter-spacing: 0;
   }
   .speed__value {
     min-width: 24px;
