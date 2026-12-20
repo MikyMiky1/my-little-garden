@@ -1,7 +1,7 @@
 import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, basisFor, rand } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
-import { sample } from '../core/phrases.js';
+import { voices } from '../core/phrases.js';
 
 /**
  * Cherry blossom.
@@ -13,7 +13,7 @@ import { sample } from '../core/phrases.js';
  * the middle, and a few petals have already come off.
  */
 
-const PH = sample(18);
+const PH = voices();
 
 /* x, y, how far the blossom leans out of the picture plane, its size */
 const BLOSSOMS = [
