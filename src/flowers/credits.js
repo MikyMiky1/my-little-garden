@@ -26,20 +26,22 @@ const LINES = ['Miky', 'Mikx'];
  * block in index.html).
  */
 const FACES = [
-  'Credits1', // M - Grandstander
-  'Credits2', // i - Gluten
-  'Credits3', // k - Sansita Swashed
-  'Credits4', // y - Baloo Da 2
-  'Credits5', // M - Tektur
-  'Credits6', // i - Anybody
-  'Credits7', // k - Phudu
-  'Credits8', // x - Comfortaa
+  // face, skew (synthetic italic), weight (synthetic bold), tracking
+  { face: 'Credits1', skew: 0, bold: 0 },      // M - Big Shoulders, very condensed
+  { face: 'Credits2', skew: -0.16, bold: 0 },  // i - Sansita Swashed, swash script
+  { face: 'Credits3', skew: 0, bold: 0.03 },   // k - Tektur, square techno
+  { face: 'Credits4', skew: 0, bold: 0 },      // y - Baloo Da 2, fat rounded
+  { face: 'Credits5', skew: 0, bold: 0 },      // M - MuseoModerno, wide geometric
+  { face: 'Credits6', skew: 0.18, bold: 0 },   // i - Anybody, expanded and leaning
+  { face: 'Credits7', skew: -0.1, bold: 0.02 },// k - Grandstander, bouncy display
+  { face: 'Credits8', skew: 0, bold: 0 },      // x - Comfortaa, rounded geometric
 ];
 
 const AT = 0.62; // the block sits a little above the middle of the frame
 const WORLD = 2.3; // the block spans this across
 const CAP = 150; // the cap height every letter is normalised to, in mask pixels
-const TRACKING = 0.03; // between letters, as a fraction of a cap height
+const TRACKING = 0.06; // between letters, as a fraction of a cap height
+const GAP = 0.42; // between the two lines: enough for the y to clear the M below
 
 export default {
   id: 'credits',
@@ -70,111 +72,136 @@ export default {
     const rng = mulberry32(0x6d696b79);
     const builder = new CardBuilder();
 
-    /* -------------------------------------------------------------- the lines */
+    /* ------------------------------------------------------------- the letters */
 
-    // Each line is composed letter by letter, each letter in its own face at a
-    // size normalised to the same cap height, so eight faces with eight sets of
-    // metrics still sit on one baseline. The line is then read back as a mask
-    // and a card is put at every point of ink.
+    // Both lines are composed into canvases of the same size, on the same
+    // baseline, with the same left edge, and the leading M of each line is
+    // scaled into the same box. That is what puts the two Ms in one column,
+    // one above the other, whatever their faces do with their own metrics.
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
+    const PAD = CAP * 0.5;
+    const M_BOX = CAP * 1.02;
 
-    function composeLine(text, first) {
-      // measure first: every letter at CAP, plus tracking
-      let total = 0;
-      const widths = [];
+    const measure = (text, first) => {
+      const glyphs = [];
       for (let i = 0; i < text.length; i++) {
-        const face = FACES[(first + i) % FACES.length];
-        ctx.font = `600 100px "${face}", sans-serif`;
+        const style = FACES[(first + i) % FACES.length];
+        ctx.font = `600 100px "${style.face}", sans-serif`;
         const cap = ctx.measureText('H').actualBoundingBoxAscent || 70;
         const size = (CAP / cap) * 100;
-        ctx.font = `600 ${size}px "${face}", sans-serif`;
-        const w = ctx.measureText(text[i]).width;
-        widths.push({ face, size, w });
-        total += w + CAP * TRACKING;
+        ctx.font = `600 ${size}px "${style.face}", sans-serif`;
+        const m = ctx.measureText(text[i]);
+        glyphs.push({
+          ch: text[i],
+          style,
+          size,
+          w: m.width,
+          left: m.actualBoundingBoxLeft,
+          right: m.actualBoundingBoxRight,
+          up: m.actualBoundingBoxAscent,
+          down: m.actualBoundingBoxDescent,
+        });
       }
-      const pad = CAP * 0.5;
-      const w = Math.ceil(total + pad * 2);
-      const h = Math.ceil(CAP * 2.4);
-      canvas.width = w;
-      canvas.height = h;
-      ctx.clearRect(0, 0, w, h);
+      return glyphs;
+    };
+
+    const lines = LINES.map((text, line) => ({ text, line, glyphs: measure(text, line * 4) }));
+
+    // one width for both canvases, so the two Ms share a left edge
+    let widest = 0;
+    for (const l of lines) {
+      let w = M_BOX;
+      for (let i = 1; i < l.glyphs.length; i++) w += l.glyphs[i].w + CAP * TRACKING;
+      l.width = w;
+      if (w > widest) widest = w;
+    }
+    const W = Math.ceil(widest + PAD * 2);
+    const H = Math.ceil(CAP * 2.4);
+    const baseline = H * 0.5 + CAP * 0.5;
+
+    function compose(line) {
+      canvas.width = W;
+      canvas.height = H;
+      ctx.clearRect(0, 0, W, H);
       ctx.fillStyle = '#fff';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
 
-      const baseline = h * 0.5 + CAP * 0.5;
-      let pen = pad;
+      let pen = PAD;
       const spans = [];
-      for (let i = 0; i < text.length; i++) {
-        const { face, size, w: lw } = widths[i];
-        ctx.font = `600 ${size}px "${face}", sans-serif`;
-        ctx.fillText(text[i], pen, baseline);
-        spans.push([pen, pen + lw]);
-        pen += lw + CAP * TRACKING;
-      }
-      const data = ctx.getImageData(0, 0, w, h).data;
-      const alpha = (x, y) => data[((y * w + x) * 4) + 3] || 0;
-      // the ink's own top and bottom: the canvases are padded, and stacking
-      // them by their height would leave a gap that is not in the type
-      let y0 = h;
-      let y1 = 0;
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          if (alpha(x, y) <= 120) continue;
-          if (y < y0) y0 = y;
-          if (y > y1) y1 = y;
+      line.glyphs.forEach((g, i) => {
+        ctx.save();
+        if (i === 0) {
+          // the M of each line, scaled into the same box
+          const sx = M_BOX / Math.max(1, g.right - g.left);
+          const sy = CAP / Math.max(1, g.up + g.down);
+          ctx.translate(pen, baseline + g.down * sy);
+          ctx.scale(sx, sy);
+          ctx.font = `600 ${g.size}px "${g.style.face}", sans-serif`;
+          if (g.style.bold) {
+            ctx.lineWidth = g.size * g.style.bold;
+            ctx.strokeStyle = '#fff';
+            ctx.strokeText(g.ch, -g.left, 0);
+          }
+          ctx.fillText(g.ch, -g.left, 0);
+          ctx.restore();
+          spans.push([pen, pen + M_BOX]);
+          pen += M_BOX + CAP * TRACKING;
+          return;
         }
-      }
-      return { alpha, w, h, spans, y0, y1 };
+        ctx.transform(1, 0, g.style.skew, 1, 0, 0);
+        ctx.font = `600 ${g.size}px "${g.style.face}", sans-serif`;
+        if (g.style.bold) {
+          ctx.lineWidth = g.size * g.style.bold;
+          ctx.strokeStyle = '#fff';
+          ctx.strokeText(g.ch, pen, baseline);
+        }
+        ctx.fillText(g.ch, pen, baseline);
+        ctx.restore();
+        spans.push([pen, pen + g.w]);
+        pen += g.w + CAP * TRACKING;
+      });
+
+      const data = ctx.getImageData(0, 0, W, H).data;
+      return { alpha: (x, y) => data[((y * W + x) * 4) + 3] || 0, spans };
     }
 
-    // both lines composed first, so the pair can be centred as one block
-    const composed = LINES.map((text, line) => ({ text, line, ...composeLine(text, line * 4) }));
-    const scale = WORLD / Math.max(...composed.map((c) => c.w));
-    const heights = composed.map((c) => (c.y1 - c.y0) * scale);
-    const lineGap = CAP * 0.1 * scale;   // one wordmark, not two objects
-    const blockH = heights[0] + lineGap + heights[1];
-
+    const composed = lines.map((l) => ({ ...l, ...compose(l) }));
+    const scale = WORLD / W;
+    const lineStep = (CAP + CAP * GAP) * scale;
     const rows = quality.small ? 26 : 32;
     const letters = LINES.join('').length;
 
-    composed.forEach((c, line) => {
-      const midLineY = line === 0
-        ? AT + (blockH / 2 - heights[0] / 2)
-        : AT - (blockH / 2 - heights[1] / 2);
-      const inkMid = (c.y0 + c.y1) / 2;
-      const rowWorld = heights[line] / rows;
+    composed.forEach((c) => {
+      const midLineY = AT + (c.line === 0 ? lineStep / 2 : -lineStep / 2);
+      const rowWorld = (CAP * scale) / rows;
       const cardW = rowWorld * 4 * 1.35;
       const colStep = Math.max(1, Math.round((cardW * 0.032) / scale));
-      const rowStep = Math.max(1, Math.round((c.y1 - c.y0) / rows));
+      const rowStep = Math.max(1, Math.round(CAP / rows));
 
-      // where each letter starts and ends, as a fraction of the line: the
-      // write-on runs through the letters in reading order
       const letterAt = (x) => {
-        for (let i = 0; i < c.spans.length; i++) {
-          if (x >= c.spans[i][0] && x <= c.spans[i][1]) return i;
-        }
+        for (let i = 0; i < c.spans.length; i++) if (x >= c.spans[i][0] && x <= c.spans[i][1]) return i;
         return x < c.spans[0][0] ? 0 : c.spans.length - 1;
       };
 
-      for (let y = c.y0; y <= c.y1; y += rowStep) {
-        for (let x = 0; x < c.w; x += colStep) {
-          const sx = Math.min(c.w - 1, x + Math.round(rand(rng, -0.25, 0.25) * colStep));
-          const sy = Math.min(c.h - 1, y + Math.round(rand(rng, -0.25, 0.25) * rowStep));
+      for (let y = 0; y < H; y += rowStep) {
+        for (let x = 0; x < W; x += colStep) {
+          const sx = Math.min(W - 1, x + Math.round(rand(rng, -0.25, 0.25) * colStep));
+          const sy = Math.min(H - 1, y + Math.round(rand(rng, -0.25, 0.25) * rowStep));
           if (c.alpha(sx, sy) <= 120) continue;
 
-          const px = (sx - c.w / 2) * scale;
-          const py = midLineY + (inkMid - sy) * scale;
+          const px = (sx - W / 2) * scale;
+          const py = midLineY + (H / 2 - sy) * scale;
           const across = (px / (WORLD / 2) + 1) / 2;
 
-          // the pen runs left to right across both lines, letter by letter
           const letter = letterAt(sx);
           const withinLetter = (sx - c.spans[letter][0]) / Math.max(1, c.spans[letter][1] - c.spans[letter][0]);
-          const order = (line * c.spans.length + letter) / letters;
+          // the two Ms are the first letter of their line: they are written
+          // together, and the rest follows in reading order
+          const order = letter === 0 ? 0 : (c.line * c.spans.length + letter) / letters;
           const start = 0.03 + order * 0.52 + withinLetter * 0.05 + rand(rng, 0, 0.02);
 
-          // it arrives from just behind the pen, so the stroke reads as written
           const from = [px - 0.16 * rand(rng, 0.6, 1.2), py + 0.05 * rand(rng, -1, 1), rand(rng, -0.12, 0.12)];
 
           builder.add({
