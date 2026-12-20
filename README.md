@@ -1,7 +1,7 @@
 # my little garden
 
 A hundred flowers, each one grown out of the same sentence: *I love you*, in
-136 languages. One WebGL scene, no build step, no framework, no images.
+200 languages. One WebGL scene, no build step, no framework, no images.
 
 **Live:** https://mikymiky1.github.io/my-little-garden/
 
@@ -104,6 +104,13 @@ someone else's browser.
 
 There is one pool of phrases, and every card samples it. That is the whole
 model: cards do not carry text of their own.
+
+The pool is **200 languages**, every flower carries all of them, and the
+hand-built flowers are no exception. The first 136 were already in the list;
+the rest come from Omniglot's table of "I love you" in many languages, one
+phrase per language with its native script kept, and nothing machine
+translated. Two languages in the same script are both kept on purpose: he
+wants every language he can reach, not one per alphabet.
 
 The **words** panel edits the pool, and the change is live: type a line, and
 every card pointing at that phrase redraws. A name and a quote join the same
