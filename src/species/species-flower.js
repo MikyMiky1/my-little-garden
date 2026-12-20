@@ -95,9 +95,12 @@ export function makeSpeciesFlower(entry) {
 
       let density = 1;
       let data = attempt(density);
-      // the card count runs almost exactly with the density, so one correction
-      // from the first build lands close; a second pass only if it missed
-      for (let pass = 0; pass < 4; pass++) {
+      // the card count runs with the density but not quite in step with it, so
+      // a correction from one build lands close and the next lands closer. A
+      // species whose parts are mostly fixed (a clock of seeds, a drumstick)
+      // moves less per pass than the correction expects, so it is given room to
+      // converge rather than being left a few hundred cards short of the floor.
+      for (let pass = 0; pass < 9; pass++) {
         const aim = data.count < FLOOR ? FLOOR * 1.03 : data.count > CEILING ? CEILING : null;
         if (aim === null) break;
         density = Math.min(400, Math.max(0.06, density * (aim / data.count)));
