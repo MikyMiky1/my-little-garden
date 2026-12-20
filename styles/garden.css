@@ -123,10 +123,17 @@
 
 /* ------------------------------------------------------------------ quote */
 
-.quote {
+.caption {
   grid-row: 2;
   align-self: end;
   margin: 0 0 clamp(6px, 2vh, 18px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.quote {
+  margin: 0;
   max-width: 40ch;
   font-family: var(--serif);
   font-size: clamp(15px, 3.6vw, 21px);
@@ -141,6 +148,46 @@
 .quote.is-in {
   opacity: 1;
   transform: none;
+}
+
+/* the dedication is the visitor's own line, under the flower's quote */
+.dedication {
+  margin: 0;
+  max-width: 40ch;
+  font-family: var(--serif);
+  font-size: clamp(13px, 3vw, 16px);
+  line-height: 1.4;
+  color: rgba(247, 237, 242, 0.72);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.9s var(--ease), transform 0.9s var(--ease);
+}
+
+.dedication.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* the sentence of the card the camera is close to: its own line, so the quote
+   above it never changes language */
+.focusline {
+  margin: 0;
+  min-height: 1.2em;
+  max-width: 40ch;
+  font-family: var(--sans, system-ui, sans-serif);
+  font-size: clamp(11px, 2.6vw, 13px);
+  letter-spacing: 0.04em;
+  color: rgba(247, 237, 242, 0.62);
+  opacity: 0;
+  transition: opacity 0.45s var(--ease);
+}
+
+.focusline.is-in {
+  opacity: calc(0.35 + 0.65 * var(--focus, 1));
+}
+
+.focusline.is-fading {
+  opacity: 0.15;
 }
 
 /* ----------------------------------------------------------------- counts */
@@ -498,7 +545,7 @@ body.is-swapping .app {
     max-width: 26ch;
   }
 
-  .quote {
+  .caption {
     grid-column: 1;
     grid-row: 2;
     max-width: 34ch;
@@ -834,7 +881,7 @@ body.is-swapping .app {
   :root {
     --pad: clamp(12px, 2.6vw, 22px);
   }
-  .quote {
+  .caption {
     display: none;
   }
   .readout {
