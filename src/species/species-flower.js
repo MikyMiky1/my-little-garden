@@ -66,16 +66,19 @@ export function makeSpeciesFlower(entry) {
     field: {
       light: [0.35, 0.72, 0.6],
       rim: 0.24,
-      keyLow: 0.42,
+      keyLow: 0.56,
       wind: 0.008 + (seed % 5) * 0.002,
       sway: 0.004,
     },
 
     build({ atlas, rng, quality }) {
-      // Heavy species are held to a card budget by coarsening the grid, not by
-      // dropping parts: build once at full detail, and if that is over budget,
-      // build again with the resolution scaled to fit. Same seed, same flower.
-      const BUDGET = 9000;
+      // Every flower carries at least twenty thousand sentences. The count is
+      // set by the grid's resolution, not by adding parts: build once, then
+      // rebuild at the resolution that lands on the floor. Same seed, same
+      // flower, only finer. A species that comes out far over is coarsened back
+      // down, so nothing runs away with the frame budget.
+      const FLOOR = 20000;
+      const CEILING = 30000;
       const attempt = (density) => {
         const builder = new CardBuilder();
         const s = sculpt(builder, {
@@ -90,9 +93,15 @@ export function makeSpeciesFlower(entry) {
         return builder.pack();
       };
 
-      let data = attempt(1);
-      for (let pass = 0; pass < 2 && data.count > BUDGET * 1.05; pass++) {
-        data = attempt(Math.max(0.08, (BUDGET / data.count) * 0.92));
+      let density = 1;
+      let data = attempt(density);
+      // the card count runs almost exactly with the density, so one correction
+      // from the first build lands close; a second pass only if it missed
+      for (let pass = 0; pass < 4; pass++) {
+        const aim = data.count < FLOOR ? FLOOR * 1.03 : data.count > CEILING ? CEILING : null;
+        if (aim === null) break;
+        density = Math.min(400, Math.max(0.06, density * (aim / data.count)));
+        data = attempt(density);
       }
       return data;
     },

@@ -228,6 +228,7 @@ export function cup(s, o) {
     start = 0.4,
     span = 0.2,
     scallop = 0.12,
+    rim = true,
   } = o;
 
   const mouth = mouthIn * BLOOM;
@@ -236,29 +237,66 @@ export function cup(s, o) {
   const side = norm(cross(axis, [0, 0, 1]));
   const other = norm(cross(side, axis));
 
+  /**
+   * A bell is not a petal. A petal is a broad sheet that can be tiled with small
+   * cards; a cup at bell size has a rim several times longer than any petal's
+   * edge, and a fixed card size hits the grid's ceiling long before the shell
+   * closes, so the bell turns into a point cloud and only its colour mass
+   * reads. The card therefore grows with the mouth: a cup keeps roughly the
+   * same number of cards round its rim whatever size the bell is, which is what
+   * makes a big bell as solid as a small one.
+   */
+  const cardW = Math.max(size, mouth * 0.11);
+
+  const surface = (u, v) => {
+    const a = u * TAU;
+    // narrow at the throat, flaring at the mouth, scalloped by the lobes
+    const r = mouth * Math.pow(v, 1 / flare) * (1 + scallop * Math.cos(a * lobes));
+    const drop = depth * v;
+    return {
+      p: [
+        at[0] + axis[0] * drop + (side[0] * Math.cos(a) + other[0] * Math.sin(a)) * r,
+        at[1] + axis[1] * drop + (side[1] * Math.cos(a) + other[1] * Math.sin(a)) * r,
+        at[2] + axis[2] * drop + (side[2] * Math.cos(a) + other[2] * Math.sin(a)) * r,
+      ],
+      up: axis,
+    };
+  };
+
+  // the body of the bell
   s.sheet({
-    size,
+    size: cardW,
     u: [0, 1],
     v: [0.02, 1],
-    surface: (u, v) => {
-      const a = u * TAU;
-      // narrow at the throat, flaring at the mouth, scalloped by the lobes
-      const r = mouth * Math.pow(v, 1 / flare) * (1 + scallop * Math.cos(a * lobes));
-      const drop = depth * v;
-      return {
-        p: [
-          at[0] + axis[0] * drop + (side[0] * Math.cos(a) + other[0] * Math.sin(a)) * r,
-          at[1] + axis[1] * drop + (side[1] * Math.cos(a) + other[1] * Math.sin(a)) * r,
-          at[2] + axis[2] * drop + (side[2] * Math.cos(a) + other[2] * Math.sin(a)) * r,
-        ],
-        up: axis,
-      };
-    },
+    surface,
     color: (u, v) => (typeof color === 'function' ? color(u, v) : color),
     start,
     span,
     shade: (u, v) => 0.5 + 0.5 * v,
+    maxCols: 170,
+    maxRows: 340,
   });
+
+  /**
+   * The lip. A bell is read from its outline before anything else: the ring
+   * where the shell stops. The shell's own cards straddle that edge and half of
+   * them lean away, so the edge goes soft. This lays a denser, slightly smaller
+   * ring of cards exactly on the rim, which is where the eye needs the line.
+   */
+  if (rim) {
+    s.sheet({
+      size: cardW * 0.66,
+      u: [0, 1],
+      v: [0.9, 1],
+      surface,
+      color: (u, v) => (typeof color === 'function' ? color(u, v) : color),
+      start: start + span * 0.4,
+      span: span * 0.6,
+      shade: () => 1,
+      maxCols: 260,
+      maxRows: 12,
+    });
+  }
 }
 
 /** The middle of the flower. Six kinds, because one sphere reads as one flower. */

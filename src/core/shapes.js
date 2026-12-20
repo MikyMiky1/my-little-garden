@@ -43,7 +43,12 @@ const DEFAULT_SIZE = 0.045;
  * drops.
  */
 export function sculpt(builder = new CardBuilder(), { rnd = mulberry32(1), atlas = null, phraseCount = 1, origin = [0, 0, 0], cardScale = 1, density = 1 } = {}) {
+  // two separate effects, because they are two different things: `dens` is how
+  // fine the grid is (more cards), `cardS` is how big each card is drawn. Card
+  // size falls only gently with density, so a dense flower is more sentences
+  // rather than the same sentences drawn smaller.
   const dens = 1 / Math.sqrt(Math.max(0.05, density));
+  const cardS = 1 / Math.pow(Math.max(0.05, density), 0.15);
   const marks = atlas ? atlas.marks : {};
   const mark = (name) => (atlas ? atlas.mark(name) : 0);
 
@@ -112,6 +117,8 @@ export function sculpt(builder = new CardBuilder(), { rnd = mulberry32(1), atlas
       roll = 0,
       skip,
       phrase,
+      maxCols = 150,
+      maxRows = 340,
     } = o;
 
     const cardW = (resolve(size) ?? 0.03) * cardScale * dens;
@@ -133,8 +140,8 @@ export function sculpt(builder = new CardBuilder(), { rnd = mulberry32(1), atlas
         }
         return total;
       };
-      cols = cols || clamp(Math.round(run('u') / cardW), 2, 80);
-      rows = rows || clamp(Math.round(run('v') / (cardW / 4)), 2, 200);
+      cols = cols || clamp(Math.round(run('u') / cardW), 2, maxCols);
+      rows = rows || clamp(Math.round(run('v') / (cardW / 4)), 2, maxRows);
     }
 
     for (let j = 0; j < rows; j++) {
@@ -165,7 +172,7 @@ export function sculpt(builder = new CardBuilder(), { rnd = mulberry32(1), atlas
           n: hit.n ?? [0, 0, 1],
           up: hit.up,
           roll: hit.roll ?? resolve(roll, uu, vv, hit),
-          s: resolve(size, uu, vv, hit) !== undefined ? resolve(size, uu, vv, hit) * dens : cardW,
+          s: resolve(size, uu, vv, hit) !== undefined ? resolve(size, uu, vv, hit) * cardS : cardW,
           c: hit.c ?? resolve(color, uu, vv, hit),
           start: hit.start ?? resolve(start, uu, vv, hit),
           span: hit.span ?? resolve(span, uu, vv, hit),

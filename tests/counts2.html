@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><title>counts2</title>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+</head><body><pre id="out">building</pre>
+<script type="module">
+import { SPECIES, normalizeSpecies } from '../src/species/catalog.js';
+import { buildAtlas } from '../src/core/cards.js';
+import { CardBuilder } from '../src/core/cards.js';
+import { sculpt } from '../src/core/shapes.js';
+import { buildSpecies } from '../src/species/build.js';
+import { mulberry32 } from '../src/core/rng.js';
+const atlas = buildAtlas([{ lang: 'English', text: 'I love you' }]);
+const ids = ['drumstick', 'salsify-clock', 'dutch-iris', 'calla', 'rain-lily', 'hanging-umbel'];
+const rows = [];
+for (const sp of SPECIES) {
+  if (!ids.includes(sp.id)) continue;
+  const line = [sp.id];
+  for (const d of [1, 2, 4, 8, 12, 24]) {
+    const builder = new CardBuilder();
+    const s = sculpt(builder, { rnd: mulberry32(1), atlas, phraseCount: 24, origin: [0, 0.5, 0], cardScale: 1, density: d });
+    buildSpecies(s, normalizeSpecies(sp), { rng: s.rnd, quality: { cardScale: 1 }, density: d });
+    line.push(`${d}:${builder.pack().count}`);
+  }
+  rows.push(line.join(' '));
+}
+document.getElementById('out').textContent = rows.join('\n');
+</script></body></html>

@@ -574,7 +574,7 @@ const vertexShader = /* glsl */ `
     float shimmer = 1.0 + 0.06 * sin(uTime * 1.7 + aSeed * 6.2831);
 
     // cheap occlusion: cards low in the cup sit in their own shadow
-    float ao = 0.42 + 0.58 * smoothstep(-0.10, 0.40, p.y);
+    float ao = 0.62 + 0.38 * smoothstep(-0.10, 0.40, p.y);
 
     vUv = aUv + uv * uCell;
     vColor = aColor.rgb * aColor.a * shade * shimmer * ao * (0.35 + 0.65 * appear);
@@ -672,7 +672,7 @@ export function createField(data, atlas, options = {}) {
     uPlatePx: { value: PLATE_PX },
       uLight: { value: options.light ?? new THREE.Vector3(0.35, 0.72, 0.6).normalize() },
       uRim: { value: options.rim ?? 0.22 },
-      uKeyLow: { value: options.keyLow ?? 0.34 },
+      uKeyLow: { value: options.keyLow ?? 0.48 },
       uFogColor: { value: new THREE.Color(options.fogColor ?? '#05030a') },
       uFogNear: { value: options.fogNear ?? 1.3 },
       uFogFar: { value: options.fogFar ?? 4.2 },

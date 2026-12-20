@@ -510,22 +510,30 @@ export const A7 = (s, sp, ctx) => {
 
 export const A8 = (s, sp, ctx) => {
   const { pal, k, rng } = ctx;
-  const info = stemOf(s, sp, ctx, { bend: 0.34 });
+  // a stem that stands carries one bell at its tip; a stem that arches carries
+  // a row of them under the arch
+  const info = stemOf(s, sp, ctx, { bend: sp.stem.form === 'erect' ? 0.08 : 0.34 });
   const bells = sp.s.bells || 5;
   const form = sp.s.bellForm;
   const oneSided = sp.s.raceme === 'one-sided';
   const bellScale = sp.s.bellSize || 1;
+  const alone = bells === 1;
+  const dropBase = sp.s.bellDrop ?? (oneSided ? 0.09 : 0.07);
+  const dropRise = sp.s.bellDropRise ?? (oneSided ? 0.12 : 0.04);
 
   for (let b = 0; b < bells; b++) {
     const f = b / bells;
-    const t = 0.34 + f * 0.64;
+    // a single bell sits at the top of its stem, not a third of the way up it
+    const t = alone ? 0.93 : 0.34 + f * 0.64;
     const at = info.at(t);
     const shrink = (1 - f * 0.28) * bellScale;
     // one-sided: every bell hangs off the same flank, and they sag further the
     // higher the stem climbs. alternate: they swing either side of it. At phone
     // size that is the difference between a bluebell and a campanula.
-    const swing = oneSided ? 0.11 * k : (b % 2 ? 0.12 : -0.1) * k;
-    const drop = (oneSided ? 0.09 + f * 0.12 : 0.07 + f * 0.04) * k;
+    // a one-sided raceme still needs air between the bells: they hang off
+    // stalks of alternating length, so no two cups sit on top of each other
+    const swing = alone ? 0 : oneSided ? (b % 2 ? 0.22 : 0.04) * k : (b % 2 ? 0.12 : -0.1) * k;
+    const drop = (alone ? sp.s.bellDrop ?? 0.17 : dropBase + f * dropRise) * k;
     const bell = [at[0] + swing, at[1] - drop, at[2] + (oneSided ? 0.05 : (b % 2 ? -0.04 : 0.06)) * k];
     const mouth = (form === 'tiny' ? 0.1 : form === 'star-mouth' ? 0.2 : 0.15) * k * shrink;
 
@@ -542,9 +550,12 @@ export const A8 = (s, sp, ctx) => {
 
     // the bell itself: a real cup, not a ring of petals round a point
     const hang = sp.s.hangAngle >= 1.6;
+    // a bell that hangs straight down shows its back to the camera; nod turns
+    // the mouth toward the viewer so the bell reads as a bell
+    const nod = sp.s.nod || (hang ? [0.16, -1, 0.08] : [0.3, -1, 0.16]);
     cup(s, {
       at: bell,
-      dir: hang ? [0.16, -1, 0.08] : [0.3, -1, 0.16],
+      dir: nod,
       mouth,
       depth: mouth * (form === 'star-mouth' ? 0.9 : 1.6),
       flare: form === 'star-mouth' ? 2.6 : 1.5,

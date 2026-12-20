@@ -10,6 +10,62 @@
  * palette are still distinct only if something structural separates them.
  */
 
+
+/**
+ * Colour mass.
+ *
+ * The palettes are drawn from real petals, and a real petal's tip is nearly
+ * white. Rendered small, with light falling off and cards overlapping, those
+ * near-white stops read as dust, and a flower built mostly from them looks
+ * faded rather than coloured. Every stop therefore gets pushed away from grey,
+ * and a stop that is nearly white takes the hue of the stop before it and comes
+ * down to where it still has colour in it.
+ */
+function punch(hex, hueFrom) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = ((n >> 16) & 255) / 255;
+  const g = ((n >> 8) & 255) / 255;
+  const b = (n & 255) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l0 = (max + min) / 2;
+  const d = max - min;
+  let h = hueFrom ? hueFrom.h : 0;
+  let sat = hueFrom ? hueFrom.s : 0;
+  if (d > 0.0001) {
+    sat = l0 > 0.5 ? d / (2 - max - min) : d / (max + min);
+    h = max === r ? ((g - b) / d + (g < b ? 6 : 0)) / 6 : max === g ? ((b - r) / d + 2) / 6 : ((r - g) / d + 4) / 6;
+  }
+  let l = l0;
+  let s2 = sat;
+  if (l0 > 0.82) {
+    // a near-white tip: keep the hue of the colour it grew out of
+    l = 0.78;
+    s2 = Math.max(0.42, sat * 0.9);
+  } else {
+    s2 = Math.min(1, sat * 1.18 + 0.06);
+    l = Math.max(0.06, l0 * 0.95);
+  }
+  const q = l < 0.5 ? l * (1 + s2) : l + s2 - l * s2;
+  const p1 = 2 * l - q;
+  const to = (t) => {
+    let x = t < 0 ? t + 1 : t > 1 ? t - 1 : t;
+    const v = x < 1 / 6 ? p1 + (q - p1) * 6 * x : x < 1 / 2 ? q : x < 2 / 3 ? p1 + (q - p1) * (2 / 3 - x) * 6 : p1;
+    return Math.round(Math.min(1, Math.max(0, v)) * 255);
+  };
+  const out = `#${[to(h + 1 / 3), to(h), to(h - 1 / 3)].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+  return { hex: out, hsl: { h, s: s2, l } };
+}
+
+function punchStops(stops) {
+  let hue = null;
+  return stops.map((hex) => {
+    const out = punch(hex, hue);
+    hue = out.hsl;
+    return out.hex;
+  });
+}
+
 export const PALETTES = {
   rose: {
     family: 'red',
@@ -111,4 +167,13 @@ export const PALETTES = {
 
 export const paletteNames = Object.keys(PALETTES);
 
-export const palette = (name) => PALETTES[name] || PALETTES.blush;
+const punched = new Map();
+
+export const palette = (name) => {
+  const key = PALETTES[name] ? name : 'blush';
+  if (!punched.has(key)) {
+    const base = PALETTES[key];
+    punched.set(key, { ...base, stops: punchStops(base.stops) });
+  }
+  return punched.get(key);
+};

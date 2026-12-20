@@ -292,19 +292,19 @@ export const SPECIES = [
   /* ------------------------------------------------ A8 pendant bells (4) */
   {
     id: 'bluebell-bells', name: 'Bluebell', arch: 'A8', palette: 'sky',
-    bloom: 'hanging', stage: 'open', scale: [0.6, 0.8], height: 0.8,
+    bloom: 'hanging', stage: 'open', scale: [0.85, 1.05], height: 1.35,
     petal: { shape: 'lance', count: [6, 7], layers: 2, curl: 0.7, twist: 0.1 },
     centre: { type: 'none', size: 0 },
     stem: { form: 'arching', leaves: 2, leaf: 'strap' },
-    s: { bellForm: 'curl', hangAngle: 1.9, bells: 4, raceme: 'one-sided', bellSize: 1.9 },
+    s: { bellForm: 'curl', hangAngle: 1.9, bells: 4, raceme: 'one-sided', bellSize: 0.85, bellDrop: 0.1, bellDropRise: 0.36 },
   },
   {
     id: 'campanula', name: 'Campanula', arch: 'A8', palette: 'violet',
-    bloom: 'hanging', stage: 'open', scale: [0.5, 0.7], height: 0.62,
+    bloom: 'hanging', stage: 'open', scale: [0.6, 0.8], height: 0.95,
     petal: { shape: 'lance', count: [5, 6], layers: 1, curl: 0.65, twist: 0.08 },
     centre: { type: 'none', size: 0 },
-    stem: { form: 'arching', leaves: 2, leaf: 'round' },
-    s: { bellForm: 'star-mouth', hangAngle: 1.2, bells: 9, raceme: 'alternate', bellSize: 0.62 },
+    stem: { form: 'erect', leaves: 2, leaf: 'round' },
+    s: { bellForm: 'star-mouth', hangAngle: 1.4, bells: 1, raceme: 'alternate', bellSize: 2.2, bellDrop: 0.2, nod: [0.34, -0.86, 0.5] },
   },
   {
     id: 'fritillary', name: 'Fritillary', arch: 'A8', palette: 'amber',

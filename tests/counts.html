@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><title>counts</title>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+</head><body><pre id="out">building</pre>
+<script type="module">
+import { SPECIES } from '../src/species/catalog.js';
+import { buildAtlas } from '../src/core/cards.js';
+import { makeSpeciesFlower } from '../src/species/species-flower.js';
+const atlas = buildAtlas([{ lang: 'English', text: 'I love you' }]);
+const rows = [];
+for (const sp of SPECIES) {
+  try {
+    const data = makeSpeciesFlower(sp).build({ atlas, quality: { cardScale: 1 } });
+    rows.push(`${sp.id} ${data.count}`);
+  } catch (e) { rows.push(`${sp.id} ERR ${e.message}`); }
+}
+document.getElementById('out').textContent = rows.join('\n');
+</script></body></html>
