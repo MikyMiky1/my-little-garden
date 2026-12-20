@@ -926,3 +926,33 @@ body.is-swapping .app {
     justify-content: center;
   }
 }
+
+/* ---------------------------------------------------- the words at reading
+   distance. Close in, the caption line becomes the sentence of the card in the
+   middle of the screen: the one thing a person zooming in wants is to read it.
+   Two lines at most, then it stops rather than pushing the layout around. */
+
+.quote.is-focus {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  max-width: 30ch;
+  font-style: normal;
+  font-size: clamp(17px, 4.4vw, 23px);
+  line-height: 1.3;
+  letter-spacing: -0.008em;
+  color: var(--pale);
+  text-align: start;
+  opacity: var(--focus, 1);
+  transform: none;
+  transition: opacity 0.3s var(--ease);
+}
+
+.quote.is-focus.is-fading {
+  opacity: 0;
+}
+
+.quote[dir='rtl'] {
+  text-align: right;
+}

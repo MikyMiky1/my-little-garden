@@ -175,7 +175,11 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     state.id = key;
     state.spec = spec;
     state.atlas = atlas;
-    state.mesh = createField(data, atlas, spec.field || {});
+    state.mesh = createField(data, atlas, {
+      ...(spec.field || {}),
+      // close enough to read: the nearest card's sentence takes the caption
+      onFocus: (text, strength, rtl) => hud.setFocus && hud.setFocus(text, strength, rtl),
+    });
     pivot.add(state.mesh);
 
     state.ends = Array.from(data.start, (s, i) => s + data.span[i]).sort((a, b) => a - b);

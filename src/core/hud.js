@@ -215,6 +215,12 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
   el.slower.addEventListener('click', () => onSpeed && onSpeed(-1));
   el.faster.addEventListener('click', () => onSpeed && onSpeed(1));
 
+  // the quote and the words-at-reading-distance share one line
+  let quoteText = '';
+  let quoteOn = false;
+  let focusOn = false;
+  let focusTimer = 0;
+
   let lastCount = -1;
   let lastLanguages = -1;
 
@@ -229,8 +235,13 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
       el.name.textContent = spec.name;
       el.sub.textContent = spec.subtitle || '';
       el.index.textContent = pad(index + 1);
-      el.quote.textContent = spec.quote || '';
-      el.quote.classList.remove('is-in');
+      quoteText = spec.quote || '';
+      quoteOn = false;
+      focusOn = false;
+      clearTimeout(focusTimer);
+      el.quote.classList.remove('is-in', 'is-focus', 'is-fading');
+      el.quote.removeAttribute('dir');
+      el.quote.textContent = quoteText;
       document.documentElement.style.setProperty('--accent', spec.accent || '#ff6f9c');
       document.title = `${spec.name} — my little garden`;
 
@@ -277,7 +288,45 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
     },
 
     setQuote(on) {
+      quoteOn = on;
+      if (focusOn) return;
       el.quote.classList.toggle('is-in', on);
+    },
+
+    /**
+     * The sentence of the card nearest the middle of the screen, shown while
+     * the camera is close enough to read one. There is one line here and one
+     * source of text at a time: this takes the quote's place while it is up,
+     * and hands it back when the camera pulls away.
+     */
+    setFocus(text, strength = 0, rtl = false) {
+      if (!text) {
+        if (!focusOn) return;
+        focusOn = false;
+        clearTimeout(focusTimer);
+        el.quote.classList.remove('is-focus', 'is-fading');
+        el.quote.removeAttribute('dir');
+        el.quote.textContent = quoteText;
+        el.quote.classList.toggle('is-in', quoteOn);
+        return;
+      }
+      el.quote.style.setProperty('--focus', String(Math.min(1, strength)));
+      if (!focusOn) {
+        focusOn = true;
+        el.quote.classList.add('is-focus', 'is-in');
+        el.quote.textContent = text;
+        el.quote.setAttribute('dir', rtl ? 'rtl' : 'ltr');
+        return;
+      }
+      if (el.quote.textContent === text) return;
+      // swap behind a short fade so a moving camera cannot strobe the line
+      el.quote.classList.add('is-fading');
+      clearTimeout(focusTimer);
+      focusTimer = setTimeout(() => {
+        el.quote.textContent = text;
+        el.quote.setAttribute('dir', rtl ? 'rtl' : 'ltr');
+        el.quote.classList.remove('is-fading');
+      }, 240);
     },
 
     /** Which bloom of how many this flower is performing. */

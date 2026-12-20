@@ -263,313 +263,114 @@ export function buildAtlas(phrases, { marks = MARKS } = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// Detail layer.
+// The words at reading distance.
 // One atlas cell is 384px for a whole sentence: right for the tens of thousands
 // of cards that make the shape, far too coarse when a single card fills the
-// screen. When the camera comes close, the nearest cards are swapped for
-// individually rendered high resolution textures. Bounded by a fixed slot pool
-// and an LRU cache, so the cost stays flat whatever the zoom.
-const DETAIL_SLOTS = typeof window !== 'undefined' && window.innerWidth < 700 ? 40 : 100;
-const DETAIL_CELL = 0.3; // spatial bucket, world units
-const DETAIL_REACH = 12; // buckets walked out from the camera: 3.6 world units
-const DETAIL_NEAR = 3.0; // camera distance at which detail switches on
-const DETAIL_MIN_PX = 30; // a card narrower than this on screen keeps the atlas
-const DETAIL_GROW = 6; // the most a detail card is drawn larger than its own size
+// screen. Drawing a second, high resolution copy of the card in the flower was
+// tried and abandoned: at the size where it would be readable it is a billboard
+// floating in the petals, and at any smaller size it is one more band of type
+// in a thicket of it. So the sentence of the card nearest the middle of the
+// screen is handed to the page instead, where it is sharp at any zoom and reads
+// as the caption it is.
+const FOCUS_NEAR = 3.0; // camera distance at which the words take over
+const FOCUS_FULL = 2.15; // ... and at which they are fully shown
+const FOCUS_DWELL = 600; // ms a challenger must hold the middle before it wins
+const FOCUS_LEAD = 0.6; // ... and how much closer to the middle it must be
+
 /**
- * The size of a detail card's texture, and the most pixels it is ever allowed
- * to cover. A card drawn wider than its own texture is magnified, and a
- * magnified sentence is a smear: at reading zoom the text used to turn to mush
- * exactly when it should have been at its clearest. The quad is capped at the
- * texture's width, so the words stay sharp however far the camera goes in.
+ * Watches the camera and reports which sentence is worth reading.
+ * Calls onFocus(text, strength, rtl) with null when nothing qualifies.
  */
-const DETAIL_TEX_W = 1024;
-const DETAIL_MAX_PX = DETAIL_TEX_W;
-
-/** One phrase, drawn big enough to read when the card fills the viewport. */
-function detailTexture(phrase) {
-  const c = document.createElement('canvas');
-  c.width = DETAIL_TEX_W;
-  c.height = DETAIL_TEX_W / 4;
-  const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, c.width, c.height);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#ffffff';
-  ctx.direction = RTL.test(phrase.text) ? 'rtl' : 'ltr';
-
-  const room = c.width - 32;
-  let size = 140;
-  let width = 0;
-  for (; size > 16; size -= 2) {
-    ctx.font = `600 ${size}px ${FONT}`;
-    width = ctx.measureText(phrase.text).width;
-    if (width <= room) break;
-  }
-  ctx.font = `600 ${size}px ${FONT}`;
-  // A sentence too long for the card at the smallest size is clipped with an
-  // ellipsis, exactly as the atlas cell clips it. It used to be refused, and the
-  // card then stayed on its atlas cell: at reading zoom that cell is magnified
-  // into a grey slab, which is the one thing a card must never do. Clipped and
-  // sharp beats whole and unreadable.
-  let shown = phrase.text;
-  if (width > room) {
-    const ellipsis = '\u2026';
-    let cut = shown.length;
-    while (cut > 1) {
-      shown = phrase.text.slice(0, cut) + ellipsis;
-      if (ctx.measureText(shown).width <= room) break;
-      cut -= 1;
-    }
-    width = ctx.measureText(shown).width;
-  }
-  const squeeze = Math.min(1, room / Math.max(width, 1));
-
-  ctx.save();
-  ctx.translate(c.width / 2, c.height / 2);
-  if (squeeze < 1) ctx.scale(squeeze, 1);
-  ctx.fillText(shown, 0, 2);
-  ctx.restore();
-
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.minFilter = THREE.LinearFilter;
-  t.magFilter = THREE.LinearFilter;
-  t.generateMipmaps = false;
-  t.needsUpdate = true;
-  return t;
-}
-
-function attachDetail(mesh, geo, data, atlas) {
+function attachFocus(mesh, data, atlas, onFocus) {
   const phrases = atlas.phrases || [];
-  const n = data.count;
-  const aspect = CELL_W / CELL_H;
-
-  // spatial buckets over the settled card positions, built once
-  const grid = new Map();
-  const bucket = (v) => Math.floor(v / DETAIL_CELL);
-  for (let i = 0; i < n; i++) {
-    if (atlas.isMark(data.phrase[i])) continue;
-    const key = `${bucket(data.pos[i * 3])},${bucket(data.pos[i * 3 + 1])},${bucket(data.pos[i * 3 + 2])}`;
-    let list = grid.get(key);
-    if (!list) {
-      list = [];
-      grid.set(key, list);
-    }
-    list.push(i);
-  }
-
-  const blankCanvas = document.createElement('canvas');
-  blankCanvas.width = 1;
-  blankCanvas.height = 1;
-  const blank = new THREE.CanvasTexture(blankCanvas);
-
-  const group = new THREE.Group();
-  group.frustumCulled = false;
-  const slots = [];
-  for (let s = 0; s < DETAIL_SLOTS; s++) {
-    const material = new THREE.MeshBasicMaterial({
-      map: blank,
-      color: 0xffffff,
-      side: THREE.DoubleSide,
-      alphaTest: 0.35,
-      transparent: false,
-      depthWrite: true,
-      depthTest: true,
-      fog: false,
-    });
-    const quad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
-    quad.visible = false;
-    quad.frustumCulled = false;
-    group.add(quad);
-    slots.push(quad);
-  }
-  mesh.add(group);
-
-  const scaleAttr = geo.getAttribute('aScale');
-  const hidden = new Set();
-  const tooLong = new Set(); // phrases that never fit a detail card
-  const cache = new Map();
-  const cacheMax = DETAIL_SLOTS * 2;
+  if (!phrases.length || typeof onFocus !== 'function') return;
+  const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
   const camLocal = new THREE.Vector3();
   const localToCam = new THREE.Matrix4();
   const pt = new THREE.Vector3();
-  const near = [];
   let lastRun = 0;
-  let cleared = true;
-
-  function textureFor(index) {
-    const key = index % Math.max(1, phrases.length);
-    let tex = cache.get(key);
-    if (tex) {
-      cache.delete(key);
-      cache.set(key, tex);
-      return tex;
-    }
-    const phrase = phrases[key];
-    if (!phrase) return null;
-    if (tooLong.has(key)) return null;
-    tex = detailTexture(phrase);
-    if (!tex) {
-      tooLong.add(key);
-      return null;
-    }
-    cache.set(key, tex);
-    if (cache.size > cacheMax) {
-      const oldest = cache.keys().next().value;
-      cache.get(oldest).dispose();
-      cache.delete(oldest);
-    }
-    return tex;
-  }
-
-  function release() {
-    for (const s of slots) s.visible = false;
-    if (hidden.size) {
-      for (const i of hidden) scaleAttr.array[i] = data.scale[i];
-      hidden.clear();
-      scaleAttr.needsUpdate = true;
-    }
-    cleared = true;
-  }
+  let shown = -1;
+  let shownScore = Infinity;
+  let challenger = -1;
+  let since = 0;
+  let live = false;
 
   mesh.onBeforeRender = (renderer, scene, camera) => {
-    // the card-size maths is in screen pixels, so it has to know the screen: a
-    // hardcoded height was wrong on every phone and wrong again the moment the
-    // page was zoomed. Updated before any early return, so it stays true even
-    // when the detail layer is idle.
+    // the card maths is in screen pixels, so it has to know the screen: a
+    // hardcoded height was wrong on every phone and wrong again under zoom
     const viewH = renderer.domElement.clientHeight || 800;
-    if (mesh.material.uniforms.uViewH.value !== viewH) mesh.material.uniforms.uViewH.value = viewH;
+    const uniforms = mesh.material.uniforms;
+    if (uniforms.uViewH.value !== viewH) uniforms.uViewH.value = viewH;
 
     const now = performance.now();
-    if (now - lastRun < 90) return;
+    if (now - lastRun < 120) return;
     lastRun = now;
 
-    const uniforms = mesh.material.uniforms;
+    const clear = () => {
+      if (!live) return;
+      live = false;
+      shown = -1;
+      shownScore = Infinity;
+      challenger = -1;
+      onFocus(null, 0, false);
+    };
+
+    if (uniforms.uAssemble.value < 0.999) return clear();
+
     mesh.updateWorldMatrix(true, false);
     camLocal.copy(camera.position);
     mesh.worldToLocal(camLocal);
     const dist = camLocal.length();
+    const strength = Math.min(1, Math.max(0, (FOCUS_NEAR - dist) / (FOCUS_NEAR - FOCUS_FULL)));
+    if (strength <= 0.03) return clear();
 
-    if (uniforms.uAssemble.value < 0.999 || dist > DETAIL_NEAR || !grid.size) {
-      if (!cleared) release();
-      return;
-    }
-
-    const height = viewH;
-    const viewW = renderer.domElement.clientWidth || 400;
-    const dpr = renderer.getPixelRatio() || 1;
-    const pxPerUnit = (height * 0.5) / Math.tan((camera.fov * Math.PI) / 360);
-
-    // Cards are ranked by how much of the screen they cover, not by how close
-    // they sit to the camera. At deep zoom the two disagree: a card a hand's
-    // width off to the side can fill a third of the viewport while forty
-    // smaller cards nearer the lens take every slot, and the big one is left
-    // showing its atlas cell, magnified into a flat slab. Same slots, spent on
-    // the cards a person is actually looking at.
+    // the card nearest the middle of the screen, not the nearest to the lens:
+    // at this distance those are different cards, and the one in the middle is
+    // the one the eye is on
     const tanHalf = Math.tan((camera.fov * Math.PI) / 360);
     const fovAspect = camera.aspect || 1;
     localToCam.multiplyMatrices(camera.matrixWorldInverse, mesh.matrixWorld);
 
-    const bx = bucket(camLocal.x);
-    const by = bucket(camLocal.y);
-    const bz = bucket(camLocal.z);
-    near.length = 0;
-    for (let r = 0; r <= DETAIL_REACH; r++) {
-      for (let dx = -r; dx <= r; dx++) {
-        for (let dy = -r; dy <= r; dy++) {
-          for (let dz = -r; dz <= r; dz++) {
-            if (Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) !== r) continue;
-            const list = grid.get(`${bx + dx},${by + dy},${bz + dz}`);
-            if (!list) continue;
-            for (let k = 0; k < list.length; k++) {
-              const i = list[k];
-              pt.set(data.pos[i * 3], data.pos[i * 3 + 1], data.pos[i * 3 + 2]).applyMatrix4(localToCam);
-              const depth = -pt.z; // in front of the lens is positive
-              if (depth <= 0.02) continue;
-              const px = (data.scale[i] * pxPerUnit) / Math.max(depth, 0.05); // width on screen
-              if (px < DETAIL_MIN_PX) continue;
-              // a huge card just outside the frame is no use on screen
-              const limX = depth * tanHalf * fovAspect * 1.25;
-              const limY = depth * tanHalf * 1.25;
-              if (Math.abs(pt.x) > limX || Math.abs(pt.y) > limY) continue;
-              near.push([px, i, depth]);
-            }
-          }
-        }
-      }
+    let best = -1;
+    let bestScore = Infinity;
+    let here = Infinity;
+    for (let i = 0; i < data.count; i++) {
+      const k = data.phrase[i] % phrases.length;
+      if (atlas.isMark(data.phrase[i])) continue;
+      pt.set(data.pos[i * 3], data.pos[i * 3 + 1], data.pos[i * 3 + 2]).applyMatrix4(localToCam);
+      const depth = -pt.z;
+      if (depth <= 0.02) continue;
+      if (Math.abs(pt.x) > depth * tanHalf * fovAspect || Math.abs(pt.y) > depth * tanHalf) continue;
+      const score = Math.sqrt((pt.x / (depth * tanHalf * fovAspect)) ** 2 + (pt.y / (depth * tanHalf)) ** 2);
+      if (k === shown && score < here) here = score;
+      if (score < bestScore) { bestScore = score; best = k; }
+    }
+    if (best === -1) return clear();
+    if (shown !== -1 && Number.isFinite(here)) shownScore = here;
+
+    if (shown === -1) {
+      shown = best;
+      shownScore = bestScore;
+      live = true;
+      challenger = -1;
+      onFocus(phrases[shown].text, strength, RTL.test(phrases[shown].text));
+      return;
     }
 
-    near.sort((a, b) => b[0] - a[0]);
-    const count = Math.min(slots.length, near.length);
+    if (best === shown) { challenger = -1; return; }
 
-    const wanted = new Set();
-    for (let s = 0; s < count; s++) {
-      const i = near[s][1];
-      const quad = slots[s];
-      const tex = textureFor(data.phrase[i]);
-      if (!tex) {
-        // no detail card: the atlas copy stays at its own scale, which is the
-        // only version of this sentence that is legible at all
-        quad.visible = false;
-        continue;
-      }
-      wanted.add(i);
-      if (quad.material.map !== tex) {
-        quad.material.map = tex;
-        quad.material.needsUpdate = true;
-      }
-      const i4 = i * 4;
-      const shade = data.color[i4 + 3];
-      quad.material.color.setRGB(
-        Math.min(1, data.color[i4] * shade * 1.15),
-        Math.min(1, data.color[i4 + 1] * shade * 1.15),
-        Math.min(1, data.color[i4 + 2] * shade * 1.15),
-      );
-      quad.position.set(data.pos[i * 3], data.pos[i * 3 + 1], data.pos[i * 3 + 2]);
-      quad.quaternion.set(data.quat[i4], data.quat[i4 + 1], data.quat[i4 + 2], data.quat[i4 + 3]);
-      // the closer the camera gets, the larger the detail cards are drawn, so a
-      // sentence ends up wide enough on screen to actually read. Only the nearest
-      // few dozen cards grow; the rest of the flower keeps its scale.
-      const depth = near[s][2];
-      // grow the card until its words are wide enough to read, and no further
-      // than the texture can stay sharp: a card is never magnified
-      const natW = (data.scale[i] * pxPerUnit) / Math.max(depth, 0.05);
-      // the closer the camera gets, the larger the words are drawn, easing in
-      // from the size at which a card stops being a shape and starts being a
-      // sentence nobody can read. Bounded by the texture, so it never blurs.
-      const ramp = Math.min(1, Math.max(0, (natW - DETAIL_MIN_PX) / 60));
-      const targetW = Math.min(viewW * 0.8, DETAIL_MAX_PX / dpr) * ramp;
-      const grow = Math.min(DETAIL_GROW, Math.max(1, targetW / Math.max(natW, 1)));
-      // never wider on screen than the texture is: past that the card is being
-      // magnified and the sentence blurs into a band of light
-      // device pixels, not CSS ones: on a phone at ratio 3 a card 400 CSS px
-      // wide is 1200 real pixels of texture being stretched from 1024
-      const pxPerPx = pxPerUnit / Math.max(depth, 0.05);
-      const roomPx = DETAIL_MAX_PX / (pxPerPx * dpr);
-      const s0 = Math.min(data.scale[i] * grow, roomPx);
-      quad.scale.set(s0, s0 / aspect, 1);
-      quad.visible = true;
+    // a card has to hold the middle, and be clearly more central than the one
+    // on screen, before the line changes under a moving camera
+    if (best !== challenger) { challenger = best; since = now; }
+    const settled = now - since > FOCUS_DWELL && bestScore < shownScore * FOCUS_LEAD;
+    if (!settled) {
+      if (live) onFocus(phrases[shown].text, strength, RTL.test(phrases[shown].text));
+      return;
     }
-    for (let s = count; s < slots.length; s++) slots[s].visible = false;
-
-    // the atlas copy of a detailed card steps aside so the sharp one stands alone
-    let dirty = false;
-    for (const i of hidden) {
-      if (!wanted.has(i)) {
-        scaleAttr.array[i] = data.scale[i];
-        hidden.delete(i);
-        dirty = true;
-      }
-    }
-    for (const i of wanted) {
-      if (!hidden.has(i)) {
-        scaleAttr.array[i] = 0;
-        hidden.add(i);
-        dirty = true;
-      }
-    }
-    if (dirty) scaleAttr.needsUpdate = true;
-    cleared = false;
+    shown = best;
+    shownScore = bestScore;
+    challenger = -1;
+    onFocus(phrases[shown].text, strength, RTL.test(phrases[shown].text));
   };
 }
 
@@ -870,7 +671,7 @@ export function createField(data, atlas, options = {}) {
 
   const mesh = new THREE.Mesh(geo, material);
   mesh.frustumCulled = false;
-  if (options.detail !== false) attachDetail(mesh, geo, data, atlas);
+  attachFocus(mesh, data, atlas, options.onFocus);
   return mesh;
 }
 
