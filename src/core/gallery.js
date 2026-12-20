@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { buildAtlas, createField } from './cards.js';
 import { TYPEFACES, loadTypeface } from './fonts.js';
-import { applyBloom, pickVariant, BLOOM_VARIANTS } from './bloom.js';
+import { applyBloom, dealPerformances, BLOOM_VARIANTS } from './bloom.js';
 import { mulberry32 } from './math.js';
 import { frameFor } from './framing.js';
 
@@ -97,9 +97,13 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     phraseEnds: null,
     loading: false,
     token: 0,
-    // how fast the performance runs, and which bloom of the set is playing
+    // how fast the performance runs, and which performance of the pool is
+    // playing: null until the visit deals this flower one, or a fixed index
+    // when a link has to land on the same performance it was shared from
     speed: 1,
-    bloom: bloom | 0,
+    bloom: bloom == null ? null : Math.abs(bloom | 0),
+    performance: 0,
+    dealt: null,
     words: words || loadWords(),
     phrases: null,
     cards: 0,
@@ -169,12 +173,16 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
       phrases,
     });
 
-    // the same flower performs differently on each load: the variant is picked
-    // from the seed, and the transport can walk to the next one
-    const variantIndex = (Math.abs(Math.floor(spec.seed ?? 1)) + visitNonce() + state.bloom) % BLOOM_VARIANTS.length;
-    const variant = BLOOM_VARIANTS[variantIndex];
-    applyBloom(data, variant);
-    spec.bloom = variant;
+    // the visit deals every flower its own performance, so no two species
+    // repeat one; ?bloom= overrides it, so a link lands on the same one
+    if (!state.dealt) state.dealt = dealPerformances(order, visitNonce());
+    const performanceIndex = state.bloom == null
+      ? state.dealt.get(key) ?? 0
+      : state.bloom % BLOOM_VARIANTS.length;
+    const performance = BLOOM_VARIANTS[performanceIndex];
+    applyBloom(data, performance);
+    state.performance = performanceIndex;
+    spec.bloom = performance.name;
 
     dispose();
     state.id = key;
@@ -208,7 +216,7 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     engine.setMood(spec.mood || {});
 
     hud.setFlower(spec, indexOf(key));
-    hud.setBloom ? hud.setBloom(variant, variantIndex, BLOOM_VARIANTS.length) : null;
+    hud.setBloom ? hud.setBloom(performance.name, performanceIndex, BLOOM_VARIANTS.length, performance.label) : null;
     hud.setSpeed ? hud.setSpeed(state.speed) : null;
     state.cards = data.count;
     hud.setTotals(state.cards, distinctPhrases(state.phrases));
@@ -295,9 +303,9 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     }
   }
 
-  /** Walk to the next (or previous) bloom of the same flower. */
+  /** Walk to the next (or previous) performance of the same flower. */
   function cycleBloom(dir = 1) {
-    state.bloom = (state.bloom + dir + BLOOM_VARIANTS.length) % BLOOM_VARIANTS.length;
+    state.bloom = (state.performance + dir + BLOOM_VARIANTS.length) % BLOOM_VARIANTS.length;
     const id = state.id;
     state.id = null; // force a rebuild rather than a replay
     plant(id);
@@ -369,13 +377,15 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     },
     frame,
     /**
-     * The link that reproduces what is on screen: the flower, which bloom of
-     * the set is playing, and how far into it the performance is. The sentence
-     * count comes with the flower, so it needs no parameter of its own.
+     * The link that reproduces what is on screen: the flower, which
+     * performance of the pool is playing, and how far into it the performance
+     * is. The sentence count comes with the flower, so it needs no parameter of
+     * its own, and the performance is an index into the pool rather than an
+     * offset, so the link lands on the same one in someone else's browser.
      */
     shareLink() {
       const q = new URLSearchParams();
-      q.set('bloom', String(state.bloom));
+      q.set('bloom', String(state.performance));
       q.set('t', (state.elapsed || 0).toFixed(1));
       return `${location.origin}${location.pathname}?${q.toString()}#${state.id || ''}`;
     },
