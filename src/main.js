@@ -61,6 +61,27 @@ if (params.get('panel') === 'words') {
   requestAnimationFrame(() => hud.openWords());
 }
 
+// the link control: the address of what is on screen, copied to the clipboard
+const shareButton = document.getElementById('share');
+if (shareButton) {
+  shareButton.addEventListener('click', async () => {
+    const url = garden.shareLink();
+    let done = false;
+    try {
+      await navigator.clipboard.writeText(url);
+      done = true;
+    } catch {
+      // no clipboard permission: leave the link where a person can take it
+      window.prompt('Copy this link', url);
+      done = true;
+    }
+    if (!done) return;
+    const was = shareButton.textContent;
+    shareButton.textContent = 'copied';
+    setTimeout(() => { shareButton.textContent = was; }, 1600);
+  });
+}
+
 const jump = Number(params.get('t'));
 const frozen = params.has('freeze');
 

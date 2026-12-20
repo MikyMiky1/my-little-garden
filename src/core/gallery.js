@@ -368,6 +368,17 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
       state.elapsed = Math.max(0, Math.min(seconds, state.spec.duration));
     },
     frame,
+    /**
+     * The link that reproduces what is on screen: the flower, which bloom of
+     * the set is playing, and how far into it the performance is. The sentence
+     * count comes with the flower, so it needs no parameter of its own.
+     */
+    shareLink() {
+      const q = new URLSearchParams();
+      q.set('bloom', String(state.bloom));
+      q.set('t', (state.elapsed || 0).toFixed(1));
+      return `${location.origin}${location.pathname}?${q.toString()}#${state.id || ''}`;
+    },
     get id() {
       return state.id;
     },
