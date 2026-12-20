@@ -17,6 +17,16 @@ import { ramp } from '../core/color.js';
  */
 
 const LINES = ['Miky', 'Mikx'];
+
+/**
+ * The two lines do not queue, they collide. Mikx comes up from underneath the
+ * frame and hits; Miky is knocked upward by it and settles a beat later. Both
+ * are still by the end, because a credit has to be read.
+ */
+const ARRIVAL = [
+  { start: 0.32, spread: 0.2, lift: 0.26, sway: 0.1, span: 0.42 },  // Miky, knocked
+  { start: 0.03, spread: 0.24, lift: 1.15, sway: 0.3, span: 0.3 },  // Mikx, the hit
+];
 const AT = 0.62; // the word sits a little above the middle of the frame
 
 export default {
@@ -24,9 +34,10 @@ export default {
   name: 'MikyMikx',
   subtitle: 'the credits',
   quote: '',
-  duration: 9,
+  duration: 8.5,
   seed: 0x6d696b79,
   own: true,
+  typeface: 'Credits',
 
   stages: [
     { id: 'arrive', label: 'arrive', from: 0, to: 0.5 },
@@ -54,7 +65,7 @@ export default {
     const FONT_PX = 240;
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
-    const face = '900 ' + FONT_PX + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    const face = '600 ' + FONT_PX + 'px "Credits", "Trebuchet MS", sans-serif';
 
     function maskOf(text) {
       ctx.font = face;
@@ -83,9 +94,9 @@ export default {
       return { alpha, w, h, x0, x1, y0, y1 };
     }
 
-    const rows = quality.small ? 16 : 20;
+    const rows = quality.small ? 26 : 32;
     const world = 2.0;   // each line spans this across
-    const gap = 0.17;     // between the two lines
+    const gap = 0.34;     // between the two lines
 
     LINES.forEach((text, line) => {
       const m = maskOf(text);
@@ -97,7 +108,7 @@ export default {
       const colStep = Math.max(1, Math.round((cardW * 0.055) / scale));
       const rowStep = Math.max(1, Math.round(boxH / rows));
       const midY = AT + (line === 0 ? gap : -gap);
-      const arrive = line === 0 ? 0.04 : 0.46;   // the second line waits its turn
+      const move = ARRIVAL[line];
 
       for (let y = m.y0; y <= m.y1; y += rowStep) {
         for (let x = m.x0; x <= m.x1; x += colStep) {
@@ -108,11 +119,15 @@ export default {
           const px = (sx - (m.x0 + boxW / 2)) * scale;
           const py = midY + ((m.y0 + boxH / 2) - sy) * scale;
           const across = (px / (world / 2) + 1) / 2;
-          const start = arrive + across * 0.3 + rand(rng, 0, 0.08);
+          const start = move.start + across * move.spread + rand(rng, 0, 0.06);
 
-          const angle = Math.atan2(py - AT, px) + rand(rng, -0.5, 0.5);
-          const radius = rand(rng, 1.1, 2.2);
-          const from = [Math.cos(angle) * radius, AT + Math.sin(angle) * radius * 0.7, rand(rng, -1.5, 1.5)];
+          // the hit comes up through the frame; the knocked line only lifts a
+          // little, so the eye reads one thing pushing the other
+          const from = [
+            px + rand(rng, -move.sway, move.sway),
+            py - move.lift * rand(rng, 0.7, 1.15),
+            rand(rng, -0.35, 0.35),
+          ];
 
           builder.add({
             p: [px, py, rand(rng, -0.02, 0.02)],
@@ -122,7 +137,7 @@ export default {
             s: cardW,
             c: ramp(['#ff5f92', '#ffb36b', '#ffe9a8'], across),
             start,
-            span: 0.26,
+            span: move.span * rand(rng, 0.85, 1.1),
             seed: rng(),
             arc: rand(rng, 0.02, 0.08),
             m: 1,
