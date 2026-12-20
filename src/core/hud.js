@@ -329,13 +329,13 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
       }, 240);
     },
 
-    /** Which bloom of how many this flower is performing. */
-    setBloom(name, index, total) {
+    /** Which performance of how many this flower is playing. */
+    setBloom(name, index, total, label) {
       // the name is worth the room on a wide screen; on a phone the count is
       // what fits, and the aria-label carries the whole story either way
       el.bloom.innerHTML = `<span class="bloom__name">${name}</span>`
         + `<span class="bloom__count">${index + 1}/${total}</span>`;
-      el.bloom.setAttribute('aria-label', `Bloom ${index + 1} of ${total}: ${name}. Play the next one.`);
+      el.bloom.setAttribute('aria-label', `Bloom ${index + 1} of ${total}: ${label || name}. Play the next one.`);
     },
 
     setSpeed(speed) {
