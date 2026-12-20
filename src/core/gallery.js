@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildAtlas, createField } from './cards.js';
+import { TYPEFACES, loadTypeface } from './fonts.js';
 import { applyBloom, pickVariant, BLOOM_VARIANTS } from './bloom.js';
 import { mulberry32 } from './math.js';
 import { frameFor } from './framing.js';
@@ -148,7 +149,11 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     if (token !== state.token) return; // another flower was picked while this one loaded
 
     const phrases = spec.phrases;
-    const atlas = buildAtlas(phrases);
+    // one typeface per species: the face is the species' voice, so the atlas
+    // is not drawn until it is on the machine (or has had a moment to arrive)
+    const typeface = spec.typeface || TYPEFACES[indexOf(key) % TYPEFACES.length];
+    await loadTypeface(typeface);
+    const atlas = buildAtlas(phrases, { family: typeface });
     state.phrases = phrases;
     if (state.words) {
       const own = wordsIntoPhrases(state.words, phrases.length);

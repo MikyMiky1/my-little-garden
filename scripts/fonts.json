@@ -1,0 +1,402 @@
+[
+ {
+  "family": "Playfair Display",
+  "category": "Serif"
+ },
+ {
+  "family": "Lora",
+  "category": "Serif"
+ },
+ {
+  "family": "Libre Baskerville",
+  "category": "Serif"
+ },
+ {
+  "family": "Bitter",
+  "category": "Serif"
+ },
+ {
+  "family": "Bodoni Moda",
+  "category": "Serif"
+ },
+ {
+  "family": "Cormorant",
+  "category": "Serif"
+ },
+ {
+  "family": "Domine",
+  "category": "Serif"
+ },
+ {
+  "family": "Spectral",
+  "category": "Serif"
+ },
+ {
+  "family": "IBM Plex Serif",
+  "category": "Serif"
+ },
+ {
+  "family": "Crimson Pro",
+  "category": "Serif"
+ },
+ {
+  "family": "Aleo",
+  "category": "Serif"
+ },
+ {
+  "family": "Gelasio",
+  "category": "Serif"
+ },
+ {
+  "family": "Rokkitt",
+  "category": "Serif"
+ },
+ {
+  "family": "Andada Pro",
+  "category": "Serif"
+ },
+ {
+  "family": "Petrona",
+  "category": "Serif"
+ },
+ {
+  "family": "Eczar",
+  "category": "Serif"
+ },
+ {
+  "family": "Trirong",
+  "category": "Serif"
+ },
+ {
+  "family": "Taviraj",
+  "category": "Serif"
+ },
+ {
+  "family": "Karma",
+  "category": "Serif"
+ },
+ {
+  "family": "Pridi",
+  "category": "Serif"
+ },
+ {
+  "family": "Yrsa",
+  "category": "Serif"
+ },
+ {
+  "family": "Halant",
+  "category": "Serif"
+ },
+ {
+  "family": "Podkova",
+  "category": "Serif"
+ },
+ {
+  "family": "Ibarra Real Nova",
+  "category": "Serif"
+ },
+ {
+  "family": "Enriqueta",
+  "category": "Serif"
+ },
+ {
+  "family": "Grenze",
+  "category": "Serif"
+ },
+ {
+  "family": "Vollkorn SC",
+  "category": "Serif"
+ },
+ {
+  "family": "Imbue",
+  "category": "Serif"
+ },
+ {
+  "family": "Rasa",
+  "category": "Serif"
+ },
+ {
+  "family": "Ruwudu",
+  "category": "Serif"
+ },
+ {
+  "family": "Poppins",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Nunito",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Plus Jakarta Sans",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Work Sans",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Mulish",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Barlow Condensed",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Fira Sans",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Geist",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Assistant",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Mukta",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Dosis",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Merriweather Sans",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Hanken Grotesk",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Maven Pro",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Be Vietnam Pro",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Lexend Deca",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "League Spartan",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Readex Pro",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Hind Madurai",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Golos Text",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Yanone Kaffeesatz",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Vazirmatn",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Changa",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Krub",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "El Messiri",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Fira Sans Extra Condensed",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Funnel Sans",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Anek Latin",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Alumni Sans",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Khula",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Parkinsans",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Cuprum",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Wix Madefor Text",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Cabin Condensed",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Zalando Sans Expanded",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Niramit",
+  "category": "Sans Serif"
+ },
+ {
+  "family": "Comfortaa",
+  "category": "Display"
+ },
+ {
+  "family": "Grenze Gotisch",
+  "category": "Display"
+ },
+ {
+  "family": "Oxanium",
+  "category": "Display"
+ },
+ {
+  "family": "Gabarito",
+  "category": "Display"
+ },
+ {
+  "family": "Tektur",
+  "category": "Display"
+ },
+ {
+  "family": "Funnel Display",
+  "category": "Display"
+ },
+ {
+  "family": "Lemonada",
+  "category": "Display"
+ },
+ {
+  "family": "Big Shoulders",
+  "category": "Display"
+ },
+ {
+  "family": "Baloo Bhaijaan 2",
+  "category": "Display"
+ },
+ {
+  "family": "Baloo Da 2",
+  "category": "Display"
+ },
+ {
+  "family": "MuseoModerno",
+  "category": "Display"
+ },
+ {
+  "family": "Grandstander",
+  "category": "Display"
+ },
+ {
+  "family": "Anybody",
+  "category": "Display"
+ },
+ {
+  "family": "Baloo Thambi 2",
+  "category": "Display"
+ },
+ {
+  "family": "Sansita Swashed",
+  "category": "Display"
+ },
+ {
+  "family": "Atma",
+  "category": "Display"
+ },
+ {
+  "family": "Phudu",
+  "category": "Display"
+ },
+ {
+  "family": "Red Rose",
+  "category": "Display"
+ },
+ {
+  "family": "Baloo Tamma 2",
+  "category": "Display"
+ },
+ {
+  "family": "Baloo Chettan 2",
+  "category": "Display"
+ },
+ {
+  "family": "Tiny5",
+  "category": "Display"
+ },
+ {
+  "family": "Arima",
+  "category": "Display"
+ },
+ {
+  "family": "Gluten",
+  "category": "Display"
+ },
+ {
+  "family": "Expletus Sans",
+  "category": "Display"
+ },
+ {
+  "family": "Roboto Mono",
+  "category": "Monospace"
+ },
+ {
+  "family": "IBM Plex Mono",
+  "category": "Monospace"
+ },
+ {
+  "family": "Source Code Pro",
+  "category": "Monospace"
+ },
+ {
+  "family": "Google Sans Code",
+  "category": "Monospace"
+ },
+ {
+  "family": "Azeret Mono",
+  "category": "Monospace"
+ },
+ {
+  "family": "Martian Mono",
+  "category": "Monospace"
+ },
+ {
+  "family": "Chivo Mono",
+  "category": "Monospace"
+ },
+ {
+  "family": "Sometype Mono",
+  "category": "Monospace"
+ },
+ {
+  "family": "Kode Mono",
+  "category": "Monospace"
+ },
+ {
+  "family": "Intel One Mono",
+  "category": "Monospace"
+ }
+]

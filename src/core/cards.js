@@ -40,8 +40,15 @@ export const PLATE_PX = 12;
 const COLS = 8;
 const PAD = 14;
 
-const FONT =
-  '"Segoe UI", "Noto Sans", "Nirmala UI", "Leelawadee UI", "Microsoft YaHei", "Malgun Gothic", "Yu Gothic UI", system-ui, sans-serif';
+// the scripts these faces do not carry (Arabic, Devanagari, CJK, ...) fall
+// through to whatever the device already has
+const SCRIPT_STACK =
+  '"Noto Sans", "Nirmala UI", "Leelawadee UI", "Microsoft YaHei", "Malgun Gothic", "Yu Gothic UI", system-ui, sans-serif';
+
+/** The species' own typeface first, then the device's script faces. */
+function fontStack(family) {
+  return family ? `"${family}", ${SCRIPT_STACK}` : SCRIPT_STACK;
+}
 
 // scripts that run right to left; canvas lays them out when told
 const RTL = /[\u0590-\u05FF\u0600-\u06FF\u0700-\u074F\u0750-\u077F\u0780-\u07BF\u08A0-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
@@ -104,7 +111,8 @@ function drawMark(ctx, name, cx, cy) {
  * Rasterises every phrase once into a grid of cells, then appends a cell per
  * mark. Cards point at a cell instead of carrying their own texture.
  */
-export function buildAtlas(phrases, { marks = MARKS } = {}) {
+export function buildAtlas(phrases, { marks = MARKS, family = null } = {}) {
+  const FONT = fontStack(family);
   const total = phrases.length + marks.length;
   const rows = Math.max(1, Math.ceil(total / COLS));
   const canvas = document.createElement('canvas');

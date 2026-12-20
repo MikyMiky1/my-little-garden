@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>one typeface per species</title>
+<link rel="stylesheet" href="../assets/fonts/fonts.css" />
+<style>
+  body { background: #0a0610; color: #f7edf2; font: 12px ui-monospace, monospace; margin: 0; padding: 14px; }
+  h2 { font: 600 11px ui-monospace, monospace; letter-spacing: .18em; text-transform: uppercase; color: #ff8fb0; margin: 14px 0 4px; }
+  canvas { display: block; width: 100%; height: auto; border: 1px solid #2a2333; }
+  p { margin: 0 0 6px; color: #b9a8c4; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<p>The same six cells drawn in six species' faces. Each row is one species: its face, then the same latin phrase in that face at the size a card actually draws.</p>
+<div id="out"></div>
+<script type="module">
+import { buildAtlas } from '../src/core/cards.js';
+import { TYPEFACES, loadTypeface } from '../src/core/fonts.js';
+
+const phrases = [
+  { lang: 'English', text: 'I love you' },
+  { lang: 'French', text: "Je t'aime" },
+  { lang: 'Welsh', text: 'Rwy’n dy garu di' },
+  { lang: 'Turkish', text: 'Seni seviyorum' },
+  { lang: 'Vietnamese', text: 'Anh yêu em' },
+  { lang: 'Polish', text: 'Kocham cię' },
+];
+
+const out = document.getElementById('out');
+// spread across the list so the rows are visibly different faces
+const picks = [0, 11, 23, 37, 52, 71].map((i) => TYPEFACES[i % TYPEFACES.length]);
+
+for (const face of picks) {
+  await loadTypeface(face);
+  const atlas = buildAtlas(phrases, { family: face });
+  const h = document.createElement('h2');
+  h.textContent = face;
+  out.append(h);
+  const cv = atlas.texture.image;
+  const copy = document.createElement('canvas');
+  copy.width = cv.width;
+  copy.height = Math.ceil(cv.height / 3);
+  copy.getContext('2d').drawImage(cv, 0, 0);
+  out.append(copy);
+}
+document.title = 'typefaces ready';
+</script>
+</body>
+</html>
