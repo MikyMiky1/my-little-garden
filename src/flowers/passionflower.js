@@ -1,7 +1,7 @@
 import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
-import { sample } from '../core/phrases.js';
+import { voices } from '../core/phrases.js';
 
 /**
  * Passionflower.
@@ -11,7 +11,7 @@ import { sample } from '../core/phrases.js';
  * this would be a flat white daisy, so it gets the most cards.
  */
 
-const PH = sample(16);
+const PH = voices();
 const AT = 0.9;
 
 export default defineFlower({
