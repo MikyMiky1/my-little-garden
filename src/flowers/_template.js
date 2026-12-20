@@ -1,7 +1,7 @@
 import { defineFlower } from '../core/flower.js';
 import { TAU } from '../core/math.js';
 import { ramp } from '../core/color.js';
-import { sample } from '../core/phrases.js';
+import { voices } from '../core/phrases.js';
 
 /**
  * Copy this file to `dahlia.js`, change what is below, then add one line to
@@ -33,7 +33,7 @@ export default defineFlower({
   duration: 20,
   seed: 7,
 
-  phrases: sample(12),
+  phrases: voices(),
   origin: [0, 0.8, 0],
 
   mood: { background: '#06030c', bloomStrength: 0.6, bloomThreshold: 0.5 },
