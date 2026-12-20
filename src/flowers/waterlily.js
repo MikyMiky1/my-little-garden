@@ -1,7 +1,7 @@
 import { defineFlower } from '../core/flower.js';
 import { TAU, add, mul, norm, rand, clamp } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
-import { sample } from '../core/phrases.js';
+import { voices } from '../core/phrases.js';
 
 /**
  * Water lily.
@@ -11,7 +11,7 @@ import { sample } from '../core/phrases.js';
  * itself as a dark disc with two slow rings on it.
  */
 
-const PH = sample(20);
+const PH = voices();
 const WATER = 0;
 
 export default defineFlower({
