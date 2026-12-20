@@ -1,7 +1,7 @@
 import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
-import { sample } from '../core/phrases.js';
+import { voices } from '../core/phrases.js';
 
 /**
  * Anemone.
@@ -12,7 +12,7 @@ import { sample } from '../core/phrases.js';
  * something to bend.
  */
 
-const PH = sample(14);
+const PH = voices();
 const AT = 0.44;
 
 export default defineFlower({
