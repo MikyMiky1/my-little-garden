@@ -1,7 +1,7 @@
 import { defineFlower } from '../core/flower.js';
 import { TAU, add, norm, rand } from '../core/math.js';
 import { mix, ramp } from '../core/color.js';
-import { sample } from '../core/phrases.js';
+import { voices } from '../core/phrases.js';
 
 /**
  * Orchid.
@@ -12,7 +12,7 @@ import { sample } from '../core/phrases.js';
  * silhouette, so everything is placed by hand instead of in a whorl.
  */
 
-const PH = sample(16);
+const PH = voices();
 const AT = [0, 0.88, 0.02];
 
 export default defineFlower({
