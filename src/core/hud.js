@@ -10,6 +10,17 @@ const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
 export const clock = (s) => `${pad(Math.floor(s / 60))}:${pad(Math.floor(s % 60))}`;
 
+/** A count as a word, for the one line that names how many flowers there are. */
+const SMALL = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+  'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+function countWord(n) {
+  if (n === 100) return 'a hundred';
+  if (n < 21) return SMALL[n];
+  if (n < 100) return TENS[Math.floor(n / 10)] + (n % 10 ? `-${SMALL[n % 10]}` : '');
+  return String(n);
+}
+
 export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onReplay, onStep, onBloom, onSpeed, onWords, getWords }) {
   const el = {
     name: $('flower-name'),
@@ -30,6 +41,7 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
     focusline: $('focusline'),
     play: $('play'),
     garden: $('garden-panel'),
+    gardenTitle: document.querySelector('.garden-panel__title'),
     gardenGrid: $('garden-grid'),
     gardenToggle: $('garden-toggle'),
     gardenClose: $('garden-close'),
@@ -53,6 +65,14 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
 
   el.total.textContent = pad(flowers.length);
   el.kicker.textContent = String(flowers.length);
+
+  // the panel's own line counts the flowers, not the entries: the credits is an
+  // entry in the deck and not something you can plant. It used to be written
+  // into the page as "twenty-three" and stayed that way through the catalog.
+  if (el.gardenTitle) {
+    const planted = flowers.filter((flower) => !flower.bare).length;
+    el.gardenTitle.textContent = `${countWord(planted)} ways to say it`;
+  }
 
   /* ---------------------------------------------------------- garden panel */
 

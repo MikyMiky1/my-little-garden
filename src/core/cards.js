@@ -39,6 +39,9 @@ export const PLATE_COVER = 0.3;
 export const PLATE_PX = 12;
 const COLS = 8;
 const PAD = 14;
+/** How many lines a cell holds at most, and how far apart they sit. */
+const MAX_LINES = 2;
+const LINE_HEIGHT = 1.16;
 
 // the scripts these faces do not carry (Arabic, Devanagari, CJK, ...) fall
 // through to whatever the device already has
@@ -128,9 +131,78 @@ export function buildAtlas(phrases, { marks = MARKS, family = null } = {}) {
   const cellOrigin = (i) => [(i % COLS) * CELL_W, Math.floor(i / COLS) * CELL_H];
 
   /**
+   * Break a sentence into at most `maxLines` lines that each fit `room`, and
+   * say what is left over. Words are kept whole; a single word wider than the
+   * cell (a link, a long compound) is broken by characters rather than pushed
+   * out of the cell.
+   */
+  function wrapText(text, room, maxLines) {
+    const raw = String(text).split(/\s+/).filter(Boolean);
+    const words = [];
+    raw.forEach((word) => {
+      if (ctx.measureText(word).width <= room) {
+        words.push(word);
+        return;
+      }
+      let chunk = '';
+      for (const ch of word) {
+        if (!chunk || ctx.measureText(chunk + ch).width <= room) chunk += ch;
+        else {
+          words.push(chunk);
+          chunk = ch;
+        }
+      }
+      if (chunk) words.push(chunk);
+    });
+
+    const lines = [];
+    let line = '';
+    let overflow = '';
+    for (let i = 0; i < words.length; i++) {
+      const trial = line ? `${line} ${words[i]}` : words[i];
+      if (ctx.measureText(trial).width <= room) {
+        line = trial;
+        continue;
+      }
+      if (!line) {
+        line = words[i];
+        continue;
+      }
+      if (lines.length + 1 >= maxLines) {
+        overflow = [words[i], ...words.slice(i + 1)].join(' ');
+        break;
+      }
+      lines.push(line);
+      line = words[i];
+    }
+    if (line) lines.push(line);
+    return { lines, overflow };
+  }
+
+  /** Cut a line down at a word boundary until it and an ellipsis fit the cell. */
+  function clipLine(text, room) {
+    const ellipsis = '\u2026';
+    const words = String(text).split(/\s+/).filter(Boolean);
+    while (words.length > 1 && ctx.measureText(`${words.join(' ')} ${ellipsis}`).width > room) words.pop();
+    let out = words.join(' ');
+    if (words.length <= 1) {
+      let cut = out.length;
+      while (cut > 1 && ctx.measureText(out.slice(0, cut) + ellipsis).width > room) cut -= 1;
+      out = out.slice(0, cut);
+    }
+    return `${out.trimEnd()}${ellipsis}`;
+  }
+
+  /**
    * One phrase into one cell. Kept as its own function because the cell can be
    * rewritten later: a person's own words go into the same cell their language
    * used to occupy, so nothing about the flower has to be rebuilt.
+   *
+   * A phrase is set on one line when it fits. A longer one (the sentence a
+   * visitor types) wraps at its spaces onto a second line instead of being cut
+   * mid-word, and only a sentence too long for two lines is clipped, at a word
+   * boundary, with an ellipsis. A cell is 4:1, so two lines is as many as the
+   * cell holds at a size still worth reading.
    */
   function drawText(index, text) {
     const [cx, cy] = cellOrigin(index);
@@ -140,31 +212,43 @@ export function buildAtlas(phrases, { marks = MARKS, family = null } = {}) {
 
     const room = CELL_W - PAD * 2;
 
-    // shrink to fit, down to MIN_TEXT_PX, and stop there
+    // the largest size at which the whole sentence fits, wrapped over at most
+    // two lines, down to the legibility floor
     let size = 62;
-    let width = 0;
+    let lines = null;
+    let overflow = '';
     for (; size > MIN_TEXT_PX; size -= 2) {
       ctx.font = `600 ${size}px ${FONT}`;
-      width = ctx.measureText(text).width;
-      if (width <= room) break;
+      const fit = wrapText(text, room, MAX_LINES);
+      const blockH = (fit.lines.length - 1) * size * LINE_HEIGHT + size;
+      if (!fit.overflow && fit.lines.length <= MAX_LINES && blockH <= CELL_H - PAD) {
+        lines = fit.lines;
+        break;
+      }
     }
     size = Math.max(size, MIN_TEXT_PX);
     ctx.font = `600 ${size}px ${FONT}`;
-    width = ctx.measureText(text).width;
 
-    // still too wide at the smallest legible size: clip with an ellipsis, so a
-    // long line can never spill into the next cell
-    let shown = text;
-    if (width > room) {
-      const ellipsis = '\u2026';
-      let cut = text.length;
-      while (cut > 1 && ctx.measureText(text.slice(0, cut) + ellipsis).width > room) cut -= 1;
-      shown = text.slice(0, cut) + ellipsis;
+    // still too long at the smallest legible size: fill both lines and clip the
+    // last one, so a long sentence can never spill into the next cell
+    if (!lines) {
+      const fit = wrapText(text, room, MAX_LINES);
+      lines = fit.lines.slice(0, MAX_LINES);
+      overflow = fit.overflow;
+      if (lines.length === 0) lines = [String(text)];
+      if (overflow) {
+        const last = lines.length - 1;
+        lines[last] = clipLine(`${lines[last]} ${overflow}`, room);
+      } else {
+        lines[lines.length - 1] = clipLine(lines[lines.length - 1], room);
+      }
     }
 
+    const lineHeight = size * LINE_HEIGHT;
+    const top = -((lines.length - 1) * lineHeight) / 2;
     ctx.save();
     ctx.translate(cx + CELL_W / 2, cy + CELL_H / 2);
-    ctx.fillText(shown, 0, 1);
+    lines.forEach((line, i) => ctx.fillText(line, 0, top + i * lineHeight + 1));
     ctx.restore();
   }
 
@@ -263,6 +347,19 @@ export function buildAtlas(phrases, { marks = MARKS, family = null } = {}) {
       measureOne(index);
       texture.needsUpdate = true;
       return true;
+    },
+    /**
+     * Rewrite every phrase cell at once. Someone's sentence replaces all of
+     * them, so this is the path that runs while they type: draw them all, then
+     * one readback for the whole atlas and one upload, rather than a readback
+     * and an upload per cell.
+     */
+    redrawMany(texts) {
+      const n = Math.min(texts.length, phrases.length);
+      for (let i = 0; i < n; i++) drawText(i, texts[i]);
+      measureAll();
+      texture.needsUpdate = true;
+      return n;
     },
     /** Cell index for a mark: atlas.mark('dot'). */
     mark: (name) => marksIndex[name] ?? 0,

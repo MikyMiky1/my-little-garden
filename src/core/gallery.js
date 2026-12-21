@@ -391,15 +391,23 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     frame,
     /**
      * The link that reproduces what is on screen: the flower, which
-     * performance of the pool is playing, and how far into it the performance
-     * is. The sentence count comes with the flower, so it needs no parameter of
-     * its own, and the performance is an index into the pool rather than an
-     * offset, so the link lands on the same one in someone else's browser.
+     * performance of the pool is playing, how far into the performance it is,
+     * and the words the sender put in it. The sentence count comes with the
+     * flower, so it needs no parameter of its own, and the performance is an
+     * index into the pool rather than an offset, so the link lands on the same
+     * one in someone else's browser.
+     *
+     * The words travel with the link because that is what the link is for, a
+     * garden sent to one person: without them the recipient opens someone
+     * else's flower with nobody's sentence on it.
      */
     shareLink() {
       const q = new URLSearchParams();
       if (state.performance >= 0) q.set('bloom', String(state.performance));
       q.set('t', (state.elapsed || 0).toFixed(1));
+      const words = state.words || loadWords();
+      if (words && words.sentence) q.set('words', words.sentence);
+      if (words && words.dedication) q.set('dedication', words.dedication);
       return `${location.origin}${location.pathname}?${q.toString()}#${state.id || ''}`;
     },
     get id() {
