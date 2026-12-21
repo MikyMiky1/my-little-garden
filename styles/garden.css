@@ -295,6 +295,28 @@
   transition: color 0.25s var(--ease), background 0.25s var(--ease);
 }
 
+/* A thumb needs a target bigger than the glyph it presses. The row cannot
+   grow: seven targets on a 390px screen leave no room for 44px of visible
+   button. So each control keeps the size it draws at and carries an invisible
+   pad around it instead, tall enough to hit and no wider than the gap it sits
+   in, so two targets never overlap. */
+.transport button,
+.bar__actions button,
+.words-panel__foot button,
+.words-panel__head button {
+  position: relative;
+}
+
+.transport button::after,
+.bar__actions button::after,
+.words-panel__foot button::after,
+.words-panel__head button::after {
+  content: '';
+  position: absolute;
+  inset: -7px -1px;
+  border-radius: 999px;
+}
+
 .transport button:hover {
   color: var(--pale);
   background: rgba(255, 255, 255, 0.05);
