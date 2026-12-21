@@ -118,7 +118,10 @@
   font-size: 11px;
   letter-spacing: 0.1em;
   color: var(--dim);
-  max-width: 30ch;
+  /* wide enough for the subtitle to hold one line at phone width: at 30ch the
+     rose's own line broke after "every" and left "language" alone underneath */
+  max-width: 40ch;
+  text-wrap: pretty;
 }
 
 /* ------------------------------------------------------------------ quote */
