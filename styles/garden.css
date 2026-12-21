@@ -193,6 +193,40 @@
   opacity: 0.15;
 }
 
+/* The one place the garden mentions money. It is a line of text with a link
+   in it, under the caption, in the same voice as the labels around it: no
+   button, no panel, nothing that stands between a visitor and the gift. */
+.tip {
+  margin: 2px 0 0;
+  max-width: 40ch;
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+  color: var(--dim);
+  opacity: 0;
+  transition: opacity 0.5s var(--ease);
+}
+
+.tip.is-in {
+  opacity: 1;
+}
+
+.tip__link {
+  color: color-mix(in srgb, var(--accent) 82%, var(--pale));
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  white-space: nowrap;
+}
+
+/* after a copy the ask gets its own line, with the link under it, so it can
+   never come between the visitor and the link they just took */
+.tip--stacked .tip__link {
+  display: block;
+  width: fit-content;
+  margin-top: 6px;
+}
+
 /* ----------------------------------------------------------------- counts */
 
 .readout {
