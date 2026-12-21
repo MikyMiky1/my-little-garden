@@ -81,6 +81,10 @@ if (shareButton) {
       done = true;
     }
     if (!done) return;
+    // the link is in their hands first; the ask goes under it, every time.
+    // Not on a page someone opened from a gift link: there the visitor is the
+    // one being given something, and a line about paying for it lands wrong.
+    if (!linkedWords) hud.setTip('link');
     const was = shareButton.textContent;
     shareButton.textContent = 'copied';
     setTimeout(() => { shareButton.textContent = was; }, 1600);
