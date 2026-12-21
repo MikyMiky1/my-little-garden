@@ -222,6 +222,9 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
     engine.setMood(spec.mood || {});
 
     hud.setFlower(spec, indexOf(key));
+    // the credits is the one entry whose subject is who made this, so it is the
+    // one entry that carries the tip line
+    if (hud.setTip) hud.setTip(spec.id === 'credits' ? 'credits' : null);
     if (hud.setDedication) hud.setDedication(state.words ? state.words.dedication : '');
     if (performance) hud.setBloom ? hud.setBloom(performance.name, state.performance, BLOOM_VARIANTS.length, performance.label) : null;
     else if (hud.setOwnPerformance) hud.setOwnPerformance();

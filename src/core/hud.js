@@ -10,6 +10,16 @@ const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
 export const clock = (s) => `${pad(Math.floor(s / 60))}:${pad(Math.floor(s % 60))}`;
 
+/**
+ * What the garden says when it asks for money, in its own voice: lowercase,
+ * one sentence, no exclamation. `stacked` puts the link on its own line under
+ * the sentence.
+ */
+const TIP = {
+  credits: { lead: 'if this was worth something to you, you can tip me on', stacked: false },
+  link: { lead: 'the gift is free, and 10 EGP would make a difference.', stacked: true },
+};
+
 /** A count as a word, for the one line that names how many flowers there are. */
 const SMALL = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
   'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
@@ -39,6 +49,8 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
     quote: $('quote'),
     dedication: $('dedication'),
     focusline: $('focusline'),
+    tip: $('tip'),
+    tipLead: $('tip-lead'),
     play: $('play'),
     garden: $('garden-panel'),
     gardenTitle: document.querySelector('.garden-panel__title'),
@@ -305,6 +317,30 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
         const on = progress >= Number(li.dataset.from) && progress < Number(li.dataset.to);
         li.classList.toggle('is-on', on || (progress >= 1 && i === items.length - 1));
       }
+    },
+
+    /**
+     * The one line on the page that mentions money.
+     *
+     * Two moments ask for it and both are the visitor's own: the credits entry,
+     * where the question "who made this" is the whole subject, and the second
+     * after someone copies a gift link, which is the only point where a visitor
+     * has just got something worth being glad about. It is a line of text and a
+     * link, under the caption, never over the deck and never in a panel.
+     */
+    setTip(kind) {
+      const copy = TIP[kind];
+      if (!copy || !el.tip) {
+        if (el.tip) {
+          el.tip.classList.remove('is-in', 'tip--stacked');
+          el.tip.hidden = true;
+        }
+        return;
+      }
+      el.tipLead.textContent = copy.lead;
+      el.tip.classList.toggle('tip--stacked', !!copy.stacked);
+      el.tip.hidden = false;
+      requestAnimationFrame(() => el.tip.classList.add('is-in'));
     },
 
     setQuote(on) {
