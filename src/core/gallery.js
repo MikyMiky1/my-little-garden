@@ -351,11 +351,12 @@ export function createGarden({ engine, hud, registry, order, reducedMotion = fal
    * does not change.
    */
   function setWords(next) {
-    const clean = next && ((next.sentence && String(next.sentence).trim()) || (next.dedication && String(next.dedication).trim()))
-      ? {
-          sentence: String(next.sentence || '').trim(),
-          dedication: String(next.dedication || '').trim(),
-        }
+    // one sentence, one line: the field is a text area so a long sentence can
+    // be read back, but a newline in it would be dropped from a share link, so
+    // every run of space becomes a single space here
+    const flat = (value) => String(value || '').replace(/\s+/g, ' ').trim();
+    const clean = next && (flat(next.sentence) || flat(next.dedication))
+      ? { sentence: flat(next.sentence), dedication: flat(next.dedication) }
       : null;
 
     state.words = clean;
