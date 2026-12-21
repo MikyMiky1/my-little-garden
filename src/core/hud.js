@@ -70,7 +70,7 @@ export function createHud({ flowers, onSelect, onPrev, onNext, onTogglePlay, onR
   // entry in the deck and not something you can plant. It used to be written
   // into the page as "twenty-three" and stayed that way through the catalog.
   if (el.gardenTitle) {
-    const planted = flowers.filter((flower) => !flower.bare).length;
+    const planted = flowers.filter((flower) => flower.id !== 'credits').length;
     el.gardenTitle.textContent = `${countWord(planted)} ways to say it`;
   }
 
