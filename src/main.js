@@ -97,8 +97,28 @@ window.addEventListener('hashchange', () => {
 
 /* -------------------------------------------------------------- controls */
 
+/**
+ * Whether a keypress is text going into a field. The words panel is a text
+ * field, and its space bar is a space: without this, every space in a typed
+ * sentence paused the flower instead of reaching the sentence, and a w, g, b
+ * or r closed the panel or changed the bloom mid-word.
+ */
+const isTyping = (node) => {
+  if (!node || !(node instanceof HTMLElement)) return false;
+  const tag = node.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || node.isContentEditable;
+};
+
 window.addEventListener('keydown', (event) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (isTyping(event.target)) {
+    // escape still closes the panel the field is in, as it does everywhere else
+    if (event.key === 'Escape') {
+      hud.closeGarden();
+      hud.closeWords();
+    }
+    return;
+  }
   switch (event.key) {
     case 'ArrowRight':
       garden.step(1);
