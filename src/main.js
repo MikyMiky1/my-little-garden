@@ -57,7 +57,10 @@ garden = createGarden({ engine, hud, registry: REGISTRY, order: ORDER, reducedMo
 
 const params = new URLSearchParams(location.search);
 const fromHash = (location.hash || '').replace('#', '');
-const initial = REGISTRY[fromHash] ? fromHash : ORDER[0];
+// The garden opens on the spider lily. Miky asked for it by name - the third
+// flower, the red lily - rather than the rose it used to open on.
+const LANDING = 'spiderlily';
+const initial = REGISTRY[fromHash] ? fromHash : (REGISTRY[LANDING] ? LANDING : ORDER[0]);
 
 // ?t=12 jumps straight to that second of the performance, handy for a link or a screenshot
 // ?panel=words opens the words editor straight away, so a link can invite
